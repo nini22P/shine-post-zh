@@ -71,7 +71,7 @@ TARGETS: dict[str, FontTarget] = {
         mb_path_id=-9014831126937830018,
         tex_path_id=-4858908773227332226,
         atlas_offset=0,
-        font=pathlib.Path(r".\fonts\SarasaUiSC-Bold.ttf"),
+        font=pathlib.Path(r".\fonts\SarasaUiSC-SemiBold.ttf"),
         atlas_w=8192,
         atlas_h=8192,
         padding=8,
@@ -320,9 +320,6 @@ def rebuild_tmp_monobehaviour(
     # Keep superscript/subscript scales (indices 7 and 9) unscaled
     new_floats[7] = orig_floats[7]
     new_floats[9] = orig_floats[9]
-    # Update ascent/descent to actual Chinese font metrics
-    new_floats[1] = ascent
-    new_floats[5] = -descent
 
     # Advance past FaceInfo -> material(12) -> src_guid -> CreationSettings -> src_font(12) + pop_mode(4)
     p = face_metrics_off + 12 + 60
