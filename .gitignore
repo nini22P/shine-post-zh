@@ -1,0 +1,22 @@
+# Game dump & build artifacts (never commit)
+raw/
+work/
+out/
+build/
+dist/
+tables/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS / Editor / Excel temp files
+.DS_Store
+Thumbs.db
+~$*.xlsx
+*.tmp
+.vscode/
+.idea/
