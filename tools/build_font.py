@@ -16,6 +16,7 @@ import zlib
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import distance_transform_edt
+from fontTools.ttLib import TTFont
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools" / "en-toolkit"))
@@ -30,6 +31,7 @@ class FontTarget:
     tex_path_id: int
     atlas_offset: int
     font: pathlib.Path
+    charset: pathlib.Path | None = None
     font_index: int = 0
     orig_atlas_w: int = 8192
     orig_atlas_h: int = 8192
@@ -38,6 +40,7 @@ class FontTarget:
     padding: int = 8
     point_size: int = 58
     gobs_per_block: int = 16
+    use_font_metrics: bool = False
 
 
 TARGETS: dict[str, FontTarget] = {
@@ -47,7 +50,8 @@ TARGETS: dict[str, FontTarget] = {
         mb_path_id=7923466120423016874,
         tex_path_id=-837455961307739734,
         atlas_offset=8192,
-        font=pathlib.Path(r".\fonts\ResourceHanRoundedCN-Bold.ttf"),
+        font=pathlib.Path(r".\fonts\WenYuanRoundedSC-SemiBold.ttf"),
+        charset=ROOT / "config" / "chars.txt",
         atlas_w=8192,
         atlas_h=8192,
         padding=8,
@@ -60,10 +64,12 @@ TARGETS: dict[str, FontTarget] = {
         tex_path_id=-6206333996160423456,
         atlas_offset=0,
         font=pathlib.Path(r".\fonts\FZVDLLogoHJW-B.TTF"),
+        charset=None,
         atlas_w=16384,
         atlas_h=8192,
         padding=16,
-        point_size=78,
+        point_size=85,
+        use_font_metrics=True,
     ),
     "title01": FontTarget(
         name="M_Title01_SDF",  # RgKNOW-GE (组合名/演唱会大字)
@@ -72,6 +78,7 @@ TARGETS: dict[str, FontTarget] = {
         tex_path_id=-4858908773227332226,
         atlas_offset=0,
         font=pathlib.Path(r".\fonts\SarasaUiSC-SemiBold.ttf"),
+        charset=ROOT / "config" / "chars.txt",
         atlas_w=8192,
         atlas_h=8192,
         padding=8,
@@ -155,6 +162,18 @@ def build_charset() -> list[int]:
             if len(ch) == 1:
                 cps.add(ord(ch))
     return sorted(cps)
+
+
+def filter_supported_codepoints(
+    font_path: pathlib.Path, codepoints: list[int], font_index: int = 0
+) -> list[int]:
+    with TTFont(font_path, fontNumber=font_index, lazy=True) as tt:
+        cmap = tt.getBestCmap() or {}
+    supported = [cp for cp in codepoints if cp in cmap]
+    skipped = len(codepoints) - len(supported)
+    if skipped > 0:
+        print(f"[Bake] Skipped {skipped} missing glyphs not in {font_path.name}")
+    return supported
 
 
 def bake_glyphs(
@@ -300,6 +319,7 @@ def rebuild_tmp_monobehaviour(
     atlas_w: int,
     atlas_h: int,
     padding: int,
+    use_font_metrics: bool = False,
 ) -> bytes:
     """Rebuild Unity 6000.0 TMP_FontAsset MonoBehaviour binary, preserving header/material/atlas PPtrs & tail."""
     # Parse up to FaceInfo
@@ -320,6 +340,11 @@ def rebuild_tmp_monobehaviour(
     # Keep superscript/subscript scales (indices 7 and 9) unscaled
     new_floats[7] = orig_floats[7]
     new_floats[9] = orig_floats[9]
+
+    # Update ascent/descent to actual Chinese font metrics
+    if use_font_metrics:
+        new_floats[1] = ascent
+        new_floats[5] = -descent
 
     # Advance past FaceInfo -> material(12) -> src_guid -> CreationSettings -> src_font(12) + pop_mode(4)
     p = face_metrics_off + 12 + 60
@@ -466,21 +491,20 @@ def patch_font_bundles(
     game_dir: pathlib.Path,
     out_dir: pathlib.Path,
     targets: list[FontTarget],
-    charset_path: pathlib.Path | None = None,
 ) -> list[pathlib.Path]:
-    codepoints = load_charset(charset_path)
-    src_desc = charset_path.name if (charset_path and charset_path.is_file()) else "built-in GB2312"
-
-    bake_cache: dict[tuple[str, int, int, int, int, int, int], tuple[list[BakedGlyph], float, float, bytes]] = {}
+    bake_cache: dict[tuple[str, str, int, int, int, int, int, int], tuple[list[BakedGlyph], float, float, bytes]] = {}
     written: list[pathlib.Path] = []
 
     for target in targets:
         fp, fi = target.font, target.font_index
         pt, pad = target.point_size, target.padding
         aw, ah = target.atlas_w, target.atlas_h
-        cache_key = (str(fp.resolve()), fi, pt, pad, aw, ah, target.gobs_per_block)
+        cs_key = str(target.charset.resolve()) if (target.charset and target.charset.is_file()) else "default"
+        cache_key = (cs_key, str(fp.resolve()), fi, pt, pad, aw, ah, target.gobs_per_block)
         if cache_key not in bake_cache:
             t0 = time.time()
+            codepoints = filter_supported_codepoints(fp, load_charset(target.charset), fi)
+            src_desc = target.charset.name if (target.charset and target.charset.is_file()) else "built-in GB2312"
             print(
                 f"[Bake] Baking {len(codepoints)} glyphs ({src_desc}) from {fp.name} "
                 f"(pt={pt}, pad={pad})..."
@@ -535,7 +559,7 @@ def patch_font_bundles(
 
         sf = container.sfs[sf_ni]
         orig_mb = sf.raw(mb_obj_idx)
-        new_mb = rebuild_tmp_monobehaviour(orig_mb, glyphs, pt, ascent, descent, aw, ah, pad)
+        new_mb = rebuild_tmp_monobehaviour(orig_mb, glyphs, pt, ascent, descent, aw, ah, pad, target.use_font_metrics)
         print(
             f"[{target.name}] MonoBehaviour: {len(orig_mb):,} B -> {len(new_mb):,} B "
             f"({len(glyphs)} glyphs, {aw}x{ah}, pt={pt}, pad={pad})"
@@ -603,8 +627,7 @@ def patch_font_bundles(
 def main() -> None:
     ap = argparse.ArgumentParser(description="Bake Chinese TMP SDF font into Shine Post Switch 2 bundles")
     ap.add_argument("--game-dir", type=pathlib.Path, default=ROOT / "raw")
-    ap.add_argument("--out-dir", type=pathlib.Path, default=ROOT / "out")
-    ap.add_argument("--charset", type=pathlib.Path, default=ROOT / "config" / "chars.txt")
+    ap.add_argument("--out-dir", type=pathlib.Path, default=ROOT / "build")
     ap.add_argument("--target", default="all", help="Comma-separated targets: common,title00,title01 or 'all'")
     args = ap.parse_args()
 
@@ -613,7 +636,6 @@ def main() -> None:
         game_dir=args.game_dir,
         out_dir=args.out_dir,
         targets=[TARGETS[k] for k in keys],
-        charset_path=args.charset,
     )
 
 

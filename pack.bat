@@ -21,10 +21,10 @@ if errorlevel 1 (
     exit /b 1
 )
 
-"%PY%" -c "import lz4, UnityPy, numpy, scipy, PIL" >nul 2>&1
+"%PY%" -c "import lz4, UnityPy, numpy, scipy, PIL, fonttools" >nul 2>&1
 if errorlevel 1 (
     echo [0/6] Installing required Python packages...
-    "%PY%" -m pip install lz4 UnityPy numpy scipy Pillow
+    "%PY%" -m pip install lz4 UnityPy numpy scipy Pillow fonttools
     if errorlevel 1 goto :fail
 )
 
@@ -91,7 +91,7 @@ if "%REBUILD_FONTS%"=="1" (
 )
 if not exist "build\fonts\romfs" (
     echo [4/6] Baking Chinese TMP fonts into build\fonts...
-    "%PY%" "%FONT%" --game-dir raw --out-dir build\fonts --charset config\chars.txt --target all
+    "%PY%" "%FONT%" --game-dir raw --out-dir build\fonts --target all
     if errorlevel 1 goto :fail
 ) else (
     echo [4/6] Reusing cached fonts in build\fonts (run 'pack.bat --rebuild-fonts' to rebuild)
