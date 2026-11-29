@@ -91,7 +91,7 @@ if "%REBUILD_FONTS%"=="1" (
 )
 if not exist "build\fonts\romfs" (
     echo [4/6] Baking Chinese TMP fonts into build\fonts...
-    "%PY%" "%FONT%" --game-dir raw --out-dir build\fonts --charset assets\chars.txt --target all
+    "%PY%" "%FONT%" --game-dir raw --out-dir build\fonts --charset config\chars.txt --target all
     if errorlevel 1 goto :fail
 ) else (
     echo [4/6] Reusing cached fonts in build\fonts (run 'pack.bat --rebuild-fonts' to rebuild)

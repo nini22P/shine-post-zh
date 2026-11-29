@@ -47,7 +47,7 @@ TARGETS: dict[str, FontTarget] = {
         mb_path_id=7923466120423016874,
         tex_path_id=-837455961307739734,
         atlas_offset=8192,
-        font=pathlib.Path(r"C:\Windows\Fonts\msyhbd.ttc"),
+        font=pathlib.Path(r".\fonts\ResourceHanRoundedCN-Bold.ttf"),
         atlas_w=8192,
         atlas_h=8192,
         padding=8,
@@ -59,7 +59,7 @@ TARGETS: dict[str, FontTarget] = {
         mb_path_id=-3518818316467279392,
         tex_path_id=-6206333996160423456,
         atlas_offset=0,
-        font=pathlib.Path(r"C:\Windows\Fonts\msyhbd.ttc"),
+        font=pathlib.Path(r".\fonts\FZVDLLogoHJW-B.TTF"),
         atlas_w=16384,
         atlas_h=8192,
         padding=16,
@@ -71,7 +71,7 @@ TARGETS: dict[str, FontTarget] = {
         mb_path_id=-9014831126937830018,
         tex_path_id=-4858908773227332226,
         atlas_offset=0,
-        font=pathlib.Path(r"C:\Windows\Fonts\msyhbd.ttc"),
+        font=pathlib.Path(r".\fonts\SarasaUiSC-Bold.ttf"),
         atlas_w=8192,
         atlas_h=8192,
         padding=8,
@@ -607,7 +607,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Bake Chinese TMP SDF font into Shine Post Switch 2 bundles")
     ap.add_argument("--game-dir", type=pathlib.Path, default=ROOT / "raw")
     ap.add_argument("--out-dir", type=pathlib.Path, default=ROOT / "out")
-    ap.add_argument("--charset", type=pathlib.Path, default=ROOT / "assets" / "chars.txt")
+    ap.add_argument("--charset", type=pathlib.Path, default=ROOT / "config" / "chars.txt")
     ap.add_argument("--target", default="all", help="Comma-separated targets: common,title00,title01 or 'all'")
     args = ap.parse_args()
 
