@@ -41,6 +41,7 @@ class FontTarget:
     point_size: int = 58
     gobs_per_block: int = 16
     use_font_metrics: bool = False
+    y_offset: float = 0.0
 
 
 TARGETS: dict[str, FontTarget] = {
@@ -70,6 +71,7 @@ TARGETS: dict[str, FontTarget] = {
         padding=16,
         point_size=85,
         use_font_metrics=True,
+        y_offset=-2.0,
     ),
     "title01": FontTarget(
         name="M_Title01_SDF",  # RgKNOW-GE (组合名/演唱会大字)
@@ -320,6 +322,7 @@ def rebuild_tmp_monobehaviour(
     atlas_h: int,
     padding: int,
     use_font_metrics: bool = False,
+    y_offset: float = 0.0,
 ) -> bytes:
     """Rebuild Unity 6000.0 TMP_FontAsset MonoBehaviour binary, preserving header/material/atlas PPtrs & tail."""
     # Parse up to FaceInfo
@@ -402,7 +405,7 @@ def rebuild_tmp_monobehaviour(
             g.width,
             g.height,
             g.bearing_x,
-            g.bearing_y,
+            g.bearing_y + y_offset,
             g.advance,
             g.rect_x,
             g.rect_y,
@@ -563,7 +566,7 @@ def patch_font_bundles(
 
         sf = container.sfs[sf_ni]
         orig_mb = sf.raw(mb_obj_idx)
-        new_mb = rebuild_tmp_monobehaviour(orig_mb, glyphs, pt, ascent, descent, aw, ah, pad, target.use_font_metrics)
+        new_mb = rebuild_tmp_monobehaviour(orig_mb, glyphs, pt, ascent, descent, aw, ah, pad, target.use_font_metrics, target.y_offset)
         print(
             f"[{target.name}] MonoBehaviour: {len(orig_mb):,} B -> {len(new_mb):,} B "
             f"({len(glyphs)} glyphs, {aw}x{ah}, pt={pt}, pad={pad})"
