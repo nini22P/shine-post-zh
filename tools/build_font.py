@@ -30,7 +30,7 @@ class FontTarget:
     mb_path_id: int
     tex_path_id: int
     atlas_offset: int
-    font: pathlib.Path
+    font: str
     charset: pathlib.Path | None = None
     font_index: int = 0
     orig_atlas_w: int = 8192
@@ -50,7 +50,7 @@ TARGETS: dict[str, FontTarget] = {
         mb_path_id=7923466120423016874,
         tex_path_id=-837455961307739734,
         atlas_offset=8192,
-        font=pathlib.Path(r".\fonts\WenYuanRoundedSC-SemiBold.ttf"),
+        font="WenYuanRoundedSC-SemiBold.ttf",
         charset=ROOT / "config" / "chars.txt",
         atlas_w=8192,
         atlas_h=8192,
@@ -63,7 +63,7 @@ TARGETS: dict[str, FontTarget] = {
         mb_path_id=-3518818316467279392,
         tex_path_id=-6206333996160423456,
         atlas_offset=0,
-        font=pathlib.Path(r".\fonts\FZVDLLogoHJW-B.TTF"),
+        font="FZVDLLogoHJW-B.TTF",
         charset=None,
         atlas_w=16384,
         atlas_h=8192,
@@ -77,7 +77,7 @@ TARGETS: dict[str, FontTarget] = {
         mb_path_id=-9014831126937830018,
         tex_path_id=-4858908773227332226,
         atlas_offset=0,
-        font=pathlib.Path(r".\fonts\SarasaUiSC-SemiBold.ttf"),
+        font="SarasaUiSC-SemiBold.ttf",
         charset=ROOT / "config" / "chars.txt",
         atlas_w=8192,
         atlas_h=8192,
@@ -341,7 +341,7 @@ def rebuild_tmp_monobehaviour(
     new_floats[7] = orig_floats[7]
     new_floats[9] = orig_floats[9]
 
-    # Update ascent/descent to actual Chinese font metrics
+    # Update ascent/descent to font metrics
     if use_font_metrics:
         new_floats[1] = ascent
         new_floats[5] = -descent
@@ -490,13 +490,17 @@ def _patch_material_tex_dims(raw: bytes, old_w: int, old_h: int, new_w: int, new
 def patch_font_bundles(
     game_dir: pathlib.Path,
     out_dir: pathlib.Path,
+    font_dir: pathlib.Path,
     targets: list[FontTarget],
 ) -> list[pathlib.Path]:
     bake_cache: dict[tuple[str, str, int, int, int, int, int, int], tuple[list[BakedGlyph], float, float, bytes]] = {}
     written: list[pathlib.Path] = []
 
     for target in targets:
-        fp, fi = target.font, target.font_index
+        fp = font_dir / target.font
+        if not fp.is_file():
+            raise FileNotFoundError(f"Font not found: {fp}")
+        fi = target.font_index
         pt, pad = target.point_size, target.padding
         aw, ah = target.atlas_w, target.atlas_h
         cs_key = str(target.charset.resolve()) if (target.charset and target.charset.is_file()) else "default"
@@ -628,6 +632,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Bake Chinese TMP SDF font into Shine Post Switch 2 bundles")
     ap.add_argument("--game-dir", type=pathlib.Path, default=ROOT / "raw")
     ap.add_argument("--out-dir", type=pathlib.Path, default=ROOT / "build")
+    ap.add_argument("--font-dir", type=pathlib.Path, default=ROOT / "fonts")
     ap.add_argument("--target", default="all", help="Comma-separated targets: common,title00,title01 or 'all'")
     args = ap.parse_args()
 
@@ -635,6 +640,7 @@ def main() -> None:
     patch_font_bundles(
         game_dir=args.game_dir,
         out_dir=args.out_dir,
+        font_dir=args.font_dir,
         targets=[TARGETS[k] for k in keys],
     )
 
