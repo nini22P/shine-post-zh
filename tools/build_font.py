@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Patch Switch 2 (Ounce) Unity 6000.0 static TMP_FontAsset bundles with a Chinese SDF font.
 
-Reuses tools/en-toolkit/bundle_tool.py for UnityFS bundle repacking and Addressables CRC-32 matching.
 """
 from __future__ import annotations
 
@@ -18,9 +17,11 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import distance_transform_edt
 from fontTools.ttLib import TTFont
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "tools" / "en-toolkit"))
-import bundle_tool  # type: ignore
+TOOLS_DIR = pathlib.Path(__file__).resolve().parent
+ROOT = TOOLS_DIR.parent
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+import sp_tool  # type: ignore
 
 
 @dataclass(frozen=True)
@@ -248,7 +249,7 @@ def bake_glyphs(
         dist_in = distance_transform_edt(mask)
         dist_out = distance_transform_edt(~mask)
         # Half-pixel shift centers the 0-crossing right on the pixel boundary
-        signed = (dist_in - dist_out)
+        signed = dist_in - dist_out
         if ss > 1:
             out_h = gh + 2 * padding
             out_w = gw + 2 * padding
@@ -329,8 +330,7 @@ def rebuild_tmp_monobehaviour(
     p = 28  # m_GameObject(12) + m_Enabled(4) + m_Script(12)
     _, p = _read_str(orig_raw, p)  # m_Name
     _, p = _read_str(orig_raw, p)  # m_Version
-    face_index = struct.unpack_from("<i", orig_raw, p)[0]
-    p += 4
+    p += 4  # face_index
     _, p = _read_str(orig_raw, p)  # m_FamilyName
     _, p = _read_str(orig_raw, p)  # m_StyleName
     face_metrics_off = p
@@ -531,14 +531,17 @@ def patch_font_bundles(
 
         print(f"[{target.name}] Loading {src_path.name} ({src_path.stat().st_size:,} B)...")
         orig_bytes = src_path.read_bytes()
-        container = bundle_tool.Container(orig_bytes)
-        assert container.bundle is not None
-        b = container.bundle
+        b = sp_tool.Bundle(orig_bytes)
+        sfs = {
+            ni: sp_tool.Serialized(pl)
+            for ni, (pl, nd) in enumerate(zip(b.payloads, b.nodes))
+            if nd[2] & 4
+        }
 
         sf_ni: int | None = None
         mb_obj_idx: int | None = None
         tex_obj_idx: int | None = None
-        for ni, sf in container.sfs.items():
+        for ni, sf in sfs.items():
             for idx, obj in enumerate(sf.objects):
                 if obj["path_id"] == target.mb_path_id:
                     sf_ni, mb_obj_idx = ni, idx
@@ -564,9 +567,11 @@ def patch_font_bundles(
         if swizzle_ampere_alpha8(check_linear, target.gobs_per_block) != orig_atlas_slice:
             raise RuntimeError(f"[{target.name}] Ampere swizzle round-trip self-check failed")
 
-        sf = container.sfs[sf_ni]
+        sf = sfs[sf_ni]
         orig_mb = sf.raw(mb_obj_idx)
-        new_mb = rebuild_tmp_monobehaviour(orig_mb, glyphs, pt, ascent, descent, aw, ah, pad, target.use_font_metrics, target.y_offset)
+        new_mb = rebuild_tmp_monobehaviour(
+            orig_mb, glyphs, pt, ascent, descent, aw, ah, pad, target.use_font_metrics, target.y_offset
+        )
         print(
             f"[{target.name}] MonoBehaviour: {len(orig_mb):,} B -> {len(new_mb):,} B "
             f"({len(glyphs)} glyphs, {aw}x{ah}, pt={pt}, pad={pad})"
@@ -612,15 +617,8 @@ def patch_font_bundles(
         )
 
         print(f"[{target.name}] Matching Addressables CRC-32 (data + file)...")
-        forge, extra = bundle_tool.match_crc(
-            b,
-            payloads,
-            {"data": zlib.crc32(b.stream), "file": zlib.crc32(orig_bytes)},
-            ("data", "file"),
-        )
-
-        new_bundle, new_stream = b.assemble(payloads, forge, extra or b"")
-        assert zlib.crc32(new_stream) == zlib.crc32(b.stream), "data CRC-32 mismatch"
+        forge, extra, pre_assembled = sp_tool.match_crc(b, payloads, orig_bytes, ("data", "file"))
+        new_bundle = pre_assembled if pre_assembled is not None else b.assemble(payloads, forge, extra or b"")[0]
         assert zlib.crc32(new_bundle) == zlib.crc32(orig_bytes), "file CRC-32 mismatch"
 
         out_path = out_dir / target.bundle_rel

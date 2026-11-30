@@ -6,6 +6,7 @@ build/
 dist/
 tables/
 fonts/
+data/
 
 # Python
 __pycache__/
