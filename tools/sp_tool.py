@@ -2567,7 +2567,6 @@ def _do_export_text(db: sqlite3.Connection, args: argparse.Namespace, out_csv: P
         else:
             extracted = qtable_extract(script)
         stem = re.sub(r"_ja$", "", name.split("@")[0])
-        targets = "|".join(f"{c[0]}#{c[3]}" for c in copies)
         for eid, ekind, txt in extracted:
             tr, notes = old_tr.get((sub, name, eid), ("", ""))
             spk = speakers.get((stem, eid), "") if sub == "mesg" else ""
@@ -2580,14 +2579,13 @@ def _do_export_text(db: sqlite3.Connection, args: argparse.Namespace, out_csv: P
                     "speaker": spk,
                     "text": txt,
                     "translation": tr,
-                    "targets": targets,
                     "notes": notes,
                 }
             )
 
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     with out_csv.open("w", encoding="utf-8-sig", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=["handler", "asset", "entry_id", "kind", "speaker", "text", "translation", "targets", "notes"])
+        w = csv.DictWriter(fh, fieldnames=["handler", "asset", "entry_id", "kind", "speaker", "text", "translation", "notes"])
         w.writeheader()
         w.writerows(csv_rows)
     print(f"[export-text] wrote {len(csv_rows)} rows ({len(grouped)} unique text assets) -> {out_csv}")
@@ -3014,6 +3012,15 @@ def _collect_overrides(
             plans[rel] = {"kind": bundle_kinds[rel], "text": {}, "tex": {}, "mesh": {}, "mat": {}}
         return plans[rel]
 
+    text_targets: dict[tuple[str, str], list[tuple[str, int]]] = collections.defaultdict(list)
+    if csv_files:
+        for rel, pid, sub, name in db.execute(
+            "SELECT b.rel_path, a.path_id, a.subtype, a.name FROM assets a JOIN bundles b ON a.bundle_id=b.id "
+            "WHERE a.class_id=? AND a.subtype IN ('mesg', 'json', 'qtable')",
+            (CLASS_TEXTASSET,),
+        ):
+            text_targets[(sub, name)].append((rel, pid))
+
     for csv_path in csv_files:
         with csv_path.open("r", encoding="utf-8-sig", newline="") as fh:
             rows = list(csv.DictReader(fh))
@@ -3024,12 +3031,11 @@ def _collect_overrides(
             if not tr.strip():
                 continue
             handler, asset, eid = r["handler"], r["asset"], r["entry_id"]
-            for tgt in r["targets"].split("|"):
-                rel, pid_s = tgt.rsplit("#", 1)
+            for rel, pid in text_targets.get((handler, asset), ()):
                 if rel not in bundle_kinds:
                     continue
                 p = ensure(rel)
-                t_entry = p["text"].setdefault(int(pid_s), (handler, asset, {}))
+                t_entry = p["text"].setdefault(pid, (handler, asset, {}))
                 t_entry[2][eid] = tr
 
     tex_lookup = _build_asset_lookup(db, CLASS_TEXTURE2D) if tex_files else None
