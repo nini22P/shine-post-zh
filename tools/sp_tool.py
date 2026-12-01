@@ -2651,7 +2651,7 @@ def _asset_catalog_stem(rel: str, name: str, a_addr: str, b_addr: str) -> str:
     sname = _safe_filename(name)
     if not prefix or prefix == name:
         return sname
-    return f"{_safe_filename(prefix)}_{sname}"
+    return f"{_safe_filename(prefix)}@{sname}"
 
 
 def _do_export_tex(db: sqlite3.Connection, args: argparse.Namespace, out_dir: Path) -> None:
@@ -2722,7 +2722,7 @@ def _do_export_tex(db: sqlite3.Connection, args: argparse.Namespace, out_dir: Pa
 
         base_stem = _asset_catalog_stem(rel, name, a_addr, b_addr)
         if len(stem_pids[base_stem.lower()]) > 1:
-            out_png = out_dir / f"{base_stem}@{pid}.png"
+            out_png = out_dir / f"{base_stem}#{pid}.png"
         else:
             out_png = out_dir / f"{base_stem}.png"
         img.save(out_png)
@@ -2825,7 +2825,7 @@ def _do_export_mesh(db: sqlite3.Connection, args: argparse.Namespace, out_dir: P
             mat_textures.append((mname, png_bytes))
 
         base_stem = _asset_catalog_stem(rel, name, a_addr, b_addr)
-        out_glb = out_dir / (f"{base_stem}@{pid}.glb" if len(stem_pids[base_stem.lower()]) > 1 else f"{base_stem}.glb")
+        out_glb = out_dir / (f"{base_stem}#{pid}.glb" if len(stem_pids[base_stem.lower()]) > 1 else f"{base_stem}.glb")
         try:
             export_mesh_to_glb(mi, ress_bytes, out_glb, bones_tids, go_names, transforms, mat_textures)
             ok += 1
@@ -2876,7 +2876,7 @@ def _do_export_mat(db: sqlite3.Connection, args: argparse.Namespace, out_dir: Pa
                 tn = struct.unpack_from(cur_sf.endian + "I", t_raw, 0)[0]
                 tex_names[o["path_id"]] = t_raw[4 : 4 + tn].decode("utf-8", "replace")
         base_stem = _asset_catalog_stem(rel, name, a_addr, b_addr)
-        out_json = out_dir / (f"{base_stem}@{pid}.mat.json" if len(stem_pids[base_stem.lower()]) > 1 else f"{base_stem}.mat.json")
+        out_json = out_dir / (f"{base_stem}#{pid}.mat.json" if len(stem_pids[base_stem.lower()]) > 1 else f"{base_stem}.mat.json")
         out_json.write_text(json.dumps(mi.to_dict(tex_names), indent=2, ensure_ascii=False), encoding="utf-8")
         ok += 1
         print(f"  exported {out_json.name} (colors={len(mi.colors)}, floats={len(mi.floats)}, tex={len(mi.texenvs)})")
@@ -2972,19 +2972,19 @@ def _match_asset_rows(
     lookup: tuple[dict[str, list[tuple[str, int, str]]], dict[tuple[str, int], list[tuple[str, int, str]]], dict[str, list[tuple[str, int, str]]]],
     path: Path,
 ) -> tuple[list[tuple[str, int, str]], bool]:
-    """Match <catalog>_<name>@<PathID>, <name>@<PathID>, <catalog>_<name>, or <name>."""
+    """Match <catalog>@<name>#<PathID>, <name>#<PathID>, <catalog>@<name>, or <name>."""
     by_cat_stem, by_exact_pid, by_name = lookup
     stem = path.name[:-9] if path.name.lower().endswith(".mat.json") else path.stem
     stem_l = stem.lower()
 
-    # 1. Exact <stem>@<PathID>
-    m_pid = re.fullmatch(r"(.+)@(-?\d+)", stem)
+    # 1. Exact <stem>#<PathID>
+    m_pid = re.fullmatch(r"(.+)#(-?\d+)", stem)
     if m_pid:
         hits = by_exact_pid.get((m_pid.group(1).lower(), int(m_pid.group(2))))
         if hits:
             return hits, True
 
-    # 2. Exact <catalog>_<name>
+    # 2. Exact <catalog>@<name>
     hits = by_cat_stem.get(stem_l)
     if hits:
         return hits, True
@@ -3048,7 +3048,7 @@ def _collect_overrides(
         if not is_exact:
             uniq_subs = {m[2] for m in matches}
             if len(uniq_subs) > 1:
-                print(f"  WARN: {png.name} matched {len(matches)} textures with different sizes/formats {sorted(uniq_subs)}; use <Name>@<PathID>.png to target one")
+                print(f"  WARN: {png.name} matched {len(matches)} textures with different sizes/formats {sorted(uniq_subs)}; use <Name>#<PathID>.png to target one")
         for rel, pid, _ in matches:
             prev = ensure(rel)["tex"].get(pid)
             if prev is not None and prev != png:
@@ -3063,7 +3063,7 @@ def _collect_overrides(
             print(f"  WARN: mesh not found in index (skipped): {glb}")
             continue
         if not is_exact and len({m[1] for m in matches}) > 1:
-            print(f"  WARN: {glb.name} matched {len(matches)} meshes with different PathIDs (skipped; use <catalog>_<name>[@<PathID>].glb)")
+            print(f"  WARN: {glb.name} matched {len(matches)} meshes with different PathIDs (skipped; use <catalog>@<name>[#<PathID>].glb)")
             continue
         for rel, pid, _ in matches:
             prev = ensure(rel)["mesh"].get(pid)
@@ -3079,7 +3079,7 @@ def _collect_overrides(
             print(f"  WARN: material not found in index (skipped): {mf}")
             continue
         if not is_exact and len({m[1] for m in matches}) > 1:
-            print(f"  WARN: {mf.name} matched {len(matches)} materials with different PathIDs (use <catalog>_<name>[@<PathID>].mat.json to target one)")
+            print(f"  WARN: {mf.name} matched {len(matches)} materials with different PathIDs (use <catalog>@<name>[#<PathID>].mat.json to target one)")
         for rel, pid, _ in matches:
             prev = ensure(rel)["mat"].get(pid)
             if prev is not None and prev != mf:
