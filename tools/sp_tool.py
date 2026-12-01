@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import argparse
 import collections
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 import csv
 import hashlib
 import json
@@ -20,7 +20,9 @@ import re
 import sqlite3
 import struct
 import sys
+import threading
 import time
+from typing import Callable
 import zlib
 
 import lz4.block as lz4
@@ -47,6 +49,8 @@ MESG_HEADER_LEN = 0x28
 MESG_CTRL_LEN = {0x01: 4, 0x02: 0, 0x03: 2, 0x04: 0, 0x0F: 2, 0x10: 0, 0x11: 2}
 MESG_TOKEN_RE = re.compile(r"\{\{(?:[0-9A-F]{2}(?::[0-9A-F]+)?|RAW:[0-9A-F]{2})\}\}")
 MESG_LOCK_RE = re.compile(r"\{\{[^{}\n]*\}\}|\$\[[^\]\n]*\]|\$\([^)\n]*\)|</?[A-Za-z]+(?:=[^<>\s\n]*)?(?:\s+[A-Za-z0-9_-]+=[^<>\s\n]*)*>")
+_MESG_SPECIAL_RE = re.compile(rb"[\x00-\x08\x0b-\x1f\xff]")
+_TLS = threading.local()
 
 
 class FormatError(Exception):
@@ -246,8 +250,14 @@ class Bundle:
             out += tail if n == len(tail) else b"\0" * n
         return bytes(out), [n for n in new_nodes if n is not None]
 
-    def assemble(self, payloads: list[bytes], forge: bytes | None = None, extra_trailer: bytes = b"") -> tuple[bytes, bytes]:
-        stream_b, nodes = self.build_stream(payloads)
+    def assemble(
+        self,
+        payloads: list[bytes],
+        forge: bytes | None = None,
+        extra_trailer: bytes = b"",
+        prebuilt: tuple[bytes, list[tuple[int, int, int, bytes]]] | None = None,
+    ) -> tuple[bytes, bytes]:
+        stream_b, nodes = prebuilt if prebuilt is not None else self.build_stream(payloads)
         stream = bytearray(stream_b)
         if forge is not None:
             stream += forge
@@ -259,13 +269,15 @@ class Bundle:
             blocks.append((len(stream), len(stream), flag0)); body += stream
         else:
             chunk = 131072
+            mv = memoryview(stream)
             for i in range(0, len(stream), chunk):
-                part = bytes(stream[i : i + chunk])
-                packed = lz4.compress(part, mode="high_compression", store_size=False)
+                part = mv[i : i + chunk]
+                packed = lz4.compress(part, mode="default", store_size=False)
                 if len(packed) < len(part):
                     blocks.append((len(part), len(packed), flag0)); body += packed
                 else:
                     blocks.append((len(part), len(part), flag0 & ~0x3F)); body += part
+            mv.release()
         info = bytearray(self.info_hash)
         info += struct.pack(">I", len(blocks))
         for u, cs, bf in blocks:
@@ -274,7 +286,7 @@ class Bundle:
         for off, sz, fl, path in nodes:
             info += struct.pack(">qqI", off, sz, fl) + path + b"\0"
         ic = self.flags & 0x3F
-        cinfo = lz4.compress(bytes(info), mode="high_compression", store_size=False) if ic in (2, 3) else bytes(info)
+        cinfo = lz4.compress(bytes(info), mode="default", store_size=False) if ic in (2, 3) else bytes(info)
         head = SIG + struct.pack(">I", self.version) + self.player + b"\0" + self.engine + b"\0"
         out = bytearray(head)
         size_pos = len(out)
@@ -320,10 +332,12 @@ class Serialized:
             classes.append(cid)
         cnt = struct.unpack_from(e + "i", self.d, o)[0]; o += 4
         self.objects: list[dict] = []
-        for _ in range(cnt):
+        self.path_to_idx: dict[int, int] = {}
+        for idx in range(cnt):
             o = _align(o, 4)
             pid, start, size, tid = struct.unpack_from(e + "qqIi", self.d, o)
             self.objects.append({"entry": o, "path_id": pid, "start": start, "size": size, "class_id": classes[tid]})
+            self.path_to_idx[pid] = idx
             o += 24
         self.externals: list[str] = []
         try:
@@ -410,12 +424,17 @@ def _solve_crc32(crc_of, want: int, nbytes: int = 4) -> bytes:
 
 
 def match_crc(
-    bundle: Bundle, payloads: list[bytes], orig_bytes: bytes, modes: tuple[str, ...]
+    bundle: Bundle,
+    payloads: list[bytes],
+    orig_bytes: bytes,
+    modes: tuple[str, ...],
 ) -> tuple[bytes | None, bytes | None, bytes | None]:
     forge = extra = pre_assembled = None
+    prebuilt = bundle.build_stream(payloads) if modes else None
     if "data" in modes:
+        assert prebuilt is not None
         want_data = zlib.crc32(bundle.stream)
-        stream_b, _ = bundle.build_stream(payloads)
+        stream_b, _ = prebuilt
         base_crc = zlib.crc32(stream_b)
         def crc_stream(fb: bytes) -> int:
             pad = bytearray(FORGE_LEN); pad[:4] = fb
@@ -424,7 +443,7 @@ def match_crc(
         forge = bytes(pad)
     if "file" in modes:
         want_file = zlib.crc32(orig_bytes)
-        base_out = bundle.assemble(payloads, forge, b"\0\0\0\0")[0]
+        base_out = bundle.assemble(payloads, forge, b"\0\0\0\0", prebuilt=prebuilt)[0]
         prefix = base_out[:-4]
         prefix_crc = zlib.crc32(prefix)
         extra = _solve_crc32(lambda fb: zlib.crc32(fb, prefix_crc), want_file)
@@ -865,13 +884,30 @@ def _encode_bc1_blocks(np, rgba_blocks, allow_punchthrough: bool):
     return out.reshape(bh, bw, 8)
 
 
-def encode_png_for_texture2d(png_path: Path, orig_info: Texture2DInfo, stream_path: str, stream_offset: int) -> tuple[bytes, bytes]:
+def _get_astc_context(bx: int, by: int) -> ASTCContext:
+    cache: dict[tuple[int, int], ASTCContext] | None = getattr(_TLS, "astc_ctx", None)
+    if cache is None:
+        cache = {}
+        _TLS.astc_ctx = cache
+    key = (bx, by)
+    ctx = cache.get(key)
+    if ctx is None:
+        ctx = ASTCContext(ASTCConfig(ASTCProfile.LDR, bx, by), 1)
+        cache[key] = ctx
+    return ctx
+
+
+def _encode_png_payload(
+    png_path: Path,
+    fmt: int,
+    use_swizzle: bool,
+    orig_name: str,
+) -> tuple[int, int, int, bytes, bytes, int]:
+    """Encode PNG to (w, h, out_fmt, pixel_bytes, platform_blob, is_preprocessed)."""
     np, Image = _need_imaging()
     raw_img = Image.open(png_path)
     w, h = raw_img.size
-    fmt = orig_info.tex_format
     out_fmt = fmt
-    use_swizzle = orig_info.gobs_per_block > 0 or orig_info.is_preprocessed == 1
 
     if fmt == 1:  # Alpha8
         if raw_img.mode in ("RGBA", "LA"):
@@ -934,11 +970,11 @@ def encode_png_for_texture2d(png_path: Path, orig_info: Texture2DInfo, stream_pa
         bw = max(1, (w + bx - 1) // bx)
         bh = max(1, (h + by - 1) // by)
         rgba_bu = np.ascontiguousarray(np.asarray(raw_img.convert("RGBA"), dtype=np.uint8)[::-1, :, :])
-        ctx = ASTCContext(ASTCConfig(ASTCProfile.LDR, bx, by))
+        ctx = _get_astc_context(bx, by)
         comp = ctx.compress(ASTCImage(ASTCType.U8, w, h, data=rgba_bu.tobytes()), ASTCSwizzle.from_str("RGBA"))
         lin = np.frombuffer(comp, dtype=np.uint8).reshape(bh, bw * 16)
     else:
-        print(f"[warn] TextureFormat {fmt} ({orig_info.name}) has no native encoder; falling back to RGBA32")
+        print(f"[warn] TextureFormat {fmt} ({orig_name}) has no native encoder; falling back to RGBA32")
         out_fmt = 4
         rgba = np.asarray(raw_img.convert("RGBA"), dtype=np.uint8)
         lin = np.ascontiguousarray(rgba[::-1, :, :]).reshape(h, w * 4)
@@ -957,6 +993,33 @@ def encode_png_for_texture2d(png_path: Path, orig_info: Texture2DInfo, stream_pa
         pixel_bytes = np.ascontiguousarray(lin).tobytes()
         new_blob = b""
         is_pre = 0
+    return w, h, out_fmt, pixel_bytes, new_blob, is_pre
+
+
+def encode_png_for_texture2d(
+    png_path: Path,
+    orig_info: Texture2DInfo,
+    stream_path: str,
+    stream_offset: int,
+    ress_alloc: Callable[[bytes], int] | None = None,
+    tex_cache: tuple[dict, threading.Lock] | None = None,
+) -> tuple[bytes, bytes]:
+    fmt = orig_info.tex_format
+    use_swizzle = orig_info.gobs_per_block > 0 or orig_info.is_preprocessed == 1
+    if tex_cache is not None:
+        cache_dict, cache_lock = tex_cache
+        ckey = (str(png_path), fmt, use_swizzle)
+        with cache_lock:
+            cached = cache_dict.get(ckey)
+        if cached is None:
+            cached = _encode_png_payload(png_path, fmt, use_swizzle, orig_info.name)
+            with cache_lock:
+                cache_dict[ckey] = cached
+        w, h, out_fmt, pixel_bytes, new_blob, is_pre = cached
+    else:
+        w, h, out_fmt, pixel_bytes, new_blob, is_pre = _encode_png_payload(
+            png_path, fmt, use_swizzle, orig_info.name
+        )
 
     e = orig_info.endian
     prefix = bytearray(orig_info.raw[: orig_info.platform_blob_off])
@@ -967,6 +1030,8 @@ def encode_png_for_texture2d(png_path: Path, orig_info: Texture2DInfo, stream_pa
     out = bytearray(prefix)
     out += struct.pack(e + "I", len(new_blob)) + new_blob + b"\0" * (_align(len(new_blob), 4) - len(new_blob))
     if stream_path:
+        if ress_alloc is not None:
+            stream_offset = ress_alloc(pixel_bytes)
         out += struct.pack(e + "I", 0)
         sp_b = stream_path.encode("utf-8")
         out += struct.pack(e + "QII", stream_offset, len(pixel_bytes), len(sp_b)) + sp_b
@@ -1441,9 +1506,9 @@ def _resolve_external_pptr(
 ) -> tuple[bytes, str, str, str, str] | None:
     """Resolve PPtr(file_id, path_id) -> (obj_raw, endian, rel_path, kind, ress_bytes_or_none_marker)."""
     if file_id == 0:
-        for i, obj in enumerate(sf.objects):
-            if obj["path_id"] == path_id:
-                return sf.raw(i), sf.endian, "", "", ""
+        idx = sf.path_to_idx.get(path_id)
+        if idx is not None:
+            return sf.raw(idx), sf.endian, "", "", ""
         return None
     if not (1 <= file_id <= len(sf.externals)):
         return None
@@ -1457,7 +1522,7 @@ def _resolve_external_pptr(
         return None
     rel, kind, ni = row
     try:
-        raw_obj, endian = _read_asset_raw(raw_dir, rel, kind, ni, path_id, cache)
+        raw_obj, endian = _read_asset_raw(raw_dir, rel, kind, ni, path_id, cache, max_entries=16)
         return raw_obj, endian, rel, kind, cab
     except Exception:
         return None
@@ -1470,9 +1535,10 @@ def _decode_texture_for_pptr(
     """Resolve and decode a Texture2D PPtr to (PIL.Image, name, rel_path, pid) or None."""
     try:
         if fid == 0:
-            raw_obj = next((cur_sf.raw(i) for i, o in enumerate(cur_sf.objects) if o["path_id"] == pid), None)
-            if raw_obj is None:
+            idx = cur_sf.path_to_idx.get(pid)
+            if idx is None:
                 return None
+            raw_obj = cur_sf.raw(idx)
             ti = Texture2DInfo(raw_obj, cur_sf.endian)
             rel, kind, b_obj = cur_rel, cur_kind, cur_bundle
         else:
@@ -1816,6 +1882,7 @@ def patch_mesh_from_glb(
     orig_bone_names: list[str] | None,
     stream_path: str,
     stream_offset: int,
+    ress_alloc: Callable[[bytes], int] | None = None,
 ) -> tuple[bytes, bytes]:
     """Rebuild Unity 6000.0 Mesh binary from a .glb file, preserving skeleton/material/shape bindings."""
     np, _ = _need_imaging()
@@ -1972,11 +2039,21 @@ def patch_mesh_from_glb(
                 nz = np.nonzero(mag > 1e-6)[0]
                 hn = 1 if dn_all is not None else 0
                 ht = 1 if dt_all is not None else 0
-                for vi in nz:
-                    vdp = dp_all[vi]
-                    vdn = dn_all[vi] if dn_all is not None else (0.0, 0.0, 0.0)
-                    vdt = dt_all[vi] if dt_all is not None else (0.0, 0.0, 0.0)
-                    sv_buf += struct.pack(e + "9fI", *vdp, *vdn, *vdt, int(vi))
+                if len(nz) > 0:
+                    sv_dt = np.dtype([
+                        ("pos", e + "f4", (3,)),
+                        ("norm", e + "f4", (3,)),
+                        ("tan", e + "f4", (3,)),
+                        ("idx", e + "u4"),
+                    ])
+                    sv_arr = np.zeros(len(nz), dtype=sv_dt)
+                    sv_arr["pos"] = dp_all[nz]
+                    if dn_all is not None:
+                        sv_arr["norm"] = dn_all[nz]
+                    if dt_all is not None:
+                        sv_arr["tan"] = dt_all[nz]
+                    sv_arr["idx"] = nz.astype(np.uint32)
+                    sv_buf += sv_arr.tobytes()
                 sv_cnt += len(nz)
             sh_buf += struct.pack(e + "IIBBH", first_v, sv_cnt - first_v, hn, ht, 0)
             cb = cname.encode("utf-8")
@@ -2052,6 +2129,8 @@ def patch_mesh_from_glb(
         out += bytes([st, off, fmt, dim])
 
     if stream_path:
+        if ress_alloc is not None:
+            stream_offset = ress_alloc(vbuf_bytes)
         out += struct.pack(e + "I", 0)  # empty inline vertex data
         out += orig.compressed_mesh_raw
         out += struct.pack(e + "6f", *acenter, *aext)
@@ -2097,6 +2176,11 @@ def is_qtable(data: bytes) -> bool:
 
 
 def _mesg_decode(raw: bytes) -> str:
+    if _MESG_SPECIAL_RE.search(raw) is None:
+        try:
+            return raw.decode("utf-8")
+        except UnicodeDecodeError:
+            pass
     out, p, buf = [], 0, bytearray()
     def flush():
         nonlocal buf
@@ -2572,6 +2656,8 @@ def _open_db(index_path: Path, create: bool = False) -> sqlite3.Connection:
         index_path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(index_path)
     if create:
+        db.execute("PRAGMA journal_mode=WAL")
+        db.execute("PRAGMA synchronous=NORMAL")
         db.executescript(
             """
             CREATE TABLE IF NOT EXISTS bundles (
@@ -2642,21 +2728,34 @@ def ensure_index(
     jobs: list[tuple[str, str, int, float, str]] = []
     seen_rels: set[str] = set()
     skipped_unchanged = 0
-    for dp, dn, fn in os.walk(raw_dir):
-        dn.sort()
-        for f in sorted(fn):
-            p = Path(dp) / f
-            rel = p.relative_to(raw_dir).as_posix()
+    raw_prefix = str(raw_dir)
+    if not raw_prefix.endswith(os.sep):
+        raw_prefix += os.sep
+    dir_stack: list[str] = [str(raw_dir)]
+    while dir_stack:
+        cur_dir = dir_stack.pop()
+        try:
+            entries = sorted(os.scandir(cur_dir), key=lambda e: e.name)
+        except OSError:
+            continue
+        subdirs: list[str] = []
+        for entry in entries:
             try:
-                st = p.stat()
+                if entry.is_dir(follow_symlinks=False):
+                    subdirs.append(entry.path)
+                    continue
+                if not entry.is_file(follow_symlinks=False):
+                    continue
+                st = entry.stat(follow_symlinks=False)
                 if st.st_size < 48:
                     continue
+                rel = entry.path[len(raw_prefix):].replace("\\", "/")
                 prev = existing.get(rel)
                 if not rescan and prev and prev[1] == st.st_size and abs(prev[2] - st.st_mtime) < 1e-3:
                     seen_rels.add(rel)
                     skipped_unchanged += 1
                     continue
-                with p.open("rb") as fh:
+                with open(entry.path, "rb") as fh:
                     head = fh.read(64)
             except OSError:
                 continue
@@ -2669,7 +2768,8 @@ def ensure_index(
             else:
                 continue
             seen_rels.add(rel)
-            jobs.append((str(p), rel, st.st_size, st.st_mtime, kind))
+            jobs.append((entry.path, rel, st.st_size, st.st_mtime, kind))
+        dir_stack.extend(reversed(subdirs))
 
     removed = [old_rel for old_rel in existing if old_rel not in seen_rels]
     for old_rel in removed:
@@ -2746,10 +2846,19 @@ def ensure_index(
 # =============================================================================
 # Export Text -> Single CSV
 # =============================================================================
-def _read_asset_raw(raw_dir: Path, rel_path: str, kind: str, node_idx: int, path_id: int, cache: dict) -> tuple[bytes, str]:
+def _read_asset_raw(
+    raw_dir: Path,
+    rel_path: str,
+    kind: str,
+    node_idx: int,
+    path_id: int,
+    cache: dict,
+    max_entries: int = 1,
+) -> tuple[bytes, str]:
     p = raw_dir / rel_path
     if rel_path not in cache:
-        cache.clear()
+        while len(cache) >= max_entries:
+            cache.pop(next(iter(cache)))
         if kind == "bundle":
             b = Bundle(p.read_bytes())
             cache[rel_path] = ("bundle", b, {ni: Serialized(pl) for ni, (pl, nd) in enumerate(zip(b.payloads, b.nodes)) if nd[2] & 4})
@@ -2762,20 +2871,21 @@ def _read_asset_raw(raw_dir: Path, rel_path: str, kind: str, node_idx: int, path
     entry = cache[rel_path]
     if entry[0] == "bundle":
         sf = entry[2][node_idx]
-        for i, obj in enumerate(sf.objects):
-            if obj["path_id"] == path_id:
-                return sf.raw(i), sf.endian
+        idx = sf.path_to_idx.get(path_id)
+        if idx is not None:
+            return sf.raw(idx), sf.endian
     else:
         _, fp, sf = entry
-        for obj in sf.objects:
-            if obj["path_id"] == path_id:
-                with fp.open("rb") as fh:
-                    fh.seek(sf.data_offset + obj["start"])
-                    return fh.read(obj["size"]), sf.endian
+        idx = sf.path_to_idx.get(path_id)
+        if idx is not None:
+            obj = sf.objects[idx]
+            with fp.open("rb") as fh:
+                fh.seek(sf.data_offset + obj["start"])
+                return fh.read(obj["size"]), sf.endian
     raise FormatError(f"PathID {path_id} not found in {rel_path}")
 
 
-def _load_speakers(db: sqlite3.Connection, raw_dir: Path, cache: dict) -> dict[tuple[str, str], str]:
+def _load_speakers(db: sqlite3.Connection, raw_dir: Path, workers: int = 1) -> dict[tuple[str, str], str]:
     """Build {(msg_stem, uid_str): speaker_name} from AdvSpeakerDefine + *ScriptAsset MonoBehaviours."""
     spk_def_row = db.execute(
         "SELECT b.rel_path, b.kind, a.node_idx, a.path_id FROM assets a JOIN bundles b ON a.bundle_id=b.id "
@@ -2784,25 +2894,44 @@ def _load_speakers(db: sqlite3.Connection, raw_dir: Path, cache: dict) -> dict[t
     ).fetchone()
     if spk_def_row is None:
         return {}
-    raw_obj, endian = _read_asset_raw(raw_dir, *spk_def_row, cache)
+    raw_obj, endian = _read_asset_raw(raw_dir, *spk_def_row, {})
     _, sc, _, _ = parse_textasset(raw_obj, endian)
     speaker_map = parse_adv_speaker_define(sc)
     if not speaker_map:
         return {}
     scr_rows = db.execute(
         "SELECT b.rel_path, b.kind, a.node_idx, a.path_id FROM assets a JOIN bundles b ON a.bundle_id=b.id "
-        "WHERE a.class_id=? AND a.subtype='script'",
+        "WHERE a.class_id=? AND a.subtype='script' ORDER BY b.rel_path",
         (CLASS_MONOBEHAVIOUR,),
     ).fetchall()
+    by_rel: dict[str, list[tuple[str, str, int, int]]] = collections.defaultdict(list)
+    for row in scr_rows:
+        by_rel[row[0]].append(row)
+
+    def _scan_rel(items: list[tuple[str, str, int, int]]) -> list[tuple[tuple[str, str], str]]:
+        local_cache: dict = {}
+        found: list[tuple[tuple[str, str], str]] = []
+        for rel, kind, ni, pid in items:
+            try:
+                raw_mb, mb_endian = _read_asset_raw(raw_dir, rel, kind, ni, pid, local_cache)
+                msg_file, spk = extract_script_speakers(raw_mb, speaker_map, mb_endian)
+                for uid_s, sname in spk.items():
+                    found.append(((msg_file, uid_s), sname))
+            except Exception:
+                continue
+        return found
+
     speakers: dict[tuple[str, str], str] = {}
-    for rel, kind, ni, pid in scr_rows:
-        try:
-            raw_mb, mb_endian = _read_asset_raw(raw_dir, rel, kind, ni, pid, cache)
-            msg_file, spk = extract_script_speakers(raw_mb, speaker_map, mb_endian)
-            for uid_s, sname in spk.items():
-                speakers[(msg_file, uid_s)] = sname
-        except Exception:
-            continue
+    groups = list(by_rel.values())
+    if workers > 1 and len(groups) > 1:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for pairs in pool.map(_scan_rel, groups):
+                for k, v in pairs:
+                    speakers[k] = v
+    else:
+        for grp in groups:
+            for k, v in _scan_rel(grp):
+                speakers[k] = v
     return speakers
 
 
@@ -2817,8 +2946,7 @@ def _do_export_text(db: sqlite3.Connection, args: argparse.Namespace, out_csv: P
                 if prev_tr or r.get("notes"):
                     old_tr[(r["handler"], r["asset"], r["entry_id"])] = (prev_tr or "", r.get("notes", ""))
 
-    cache: dict = {}
-    speakers = _load_speakers(db, args.raw, cache)
+    speakers = _load_speakers(db, args.raw, workers=args.workers)
     if speakers:
         print(f"[export-text] resolved {len(speakers)} exact speaker mappings from script assets")
 
@@ -2836,19 +2964,42 @@ def _do_export_text(db: sqlite3.Connection, args: argparse.Namespace, out_csv: P
             continue
         grouped.setdefault((sub, name, sha1), []).append(r)
 
-    csv_rows: list[dict[str, str]] = []
-    for (sub, name, _), copies in grouped.items():
+    # Group unique text assets by rel_path so each bundle is read/decompressed once
+    by_rel: dict[str, list[tuple[tuple[str, str, str], str, str, int, int]]] = collections.defaultdict(list)
+    for key, copies in grouped.items():
         rel, kind, ni, pid, _, _, _ = copies[0]
-        raw_obj, endian = _read_asset_raw(args.raw, rel, kind, ni, pid, cache)
-        _, script, _, _ = parse_textasset(raw_obj, endian)
-        if sub == "mesg":
-            extracted = mesg_extract(name, script)
-        elif sub == "json":
-            extracted = json_extract(script)
-        else:
-            extracted = qtable_extract(script)
+        by_rel[rel].append((key, rel, kind, ni, pid))
+
+    def _extract_rel(items: list[tuple[tuple[str, str, str], str, str, int, int]]) -> dict[tuple[str, str, str], list[tuple[str, str, str]]]:
+        local_cache: dict = {}
+        out_map: dict[tuple[str, str, str], list[tuple[str, str, str]]] = {}
+        for key, rel, kind, ni, pid in items:
+            sub, name, _ = key
+            raw_obj, endian = _read_asset_raw(args.raw, rel, kind, ni, pid, local_cache)
+            _, script, _, _ = parse_textasset(raw_obj, endian)
+            if sub == "mesg":
+                out_map[key] = mesg_extract(name, script)
+            elif sub == "json":
+                out_map[key] = json_extract(script)
+            else:
+                out_map[key] = qtable_extract(script)
+        return out_map
+
+    extracted_by_key: dict[tuple[str, str, str], list[tuple[str, str, str]]] = {}
+    groups = list(by_rel.values())
+    if args.workers > 1 and len(groups) > 1:
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            for part in pool.map(_extract_rel, groups):
+                extracted_by_key.update(part)
+    else:
+        for grp in groups:
+            extracted_by_key.update(_extract_rel(grp))
+
+    csv_rows: list[dict[str, str]] = []
+    for key in grouped:
+        sub, name, _ = key
         stem = re.sub(r"_ja$", "", name.split("@")[0])
-        for eid, ekind, txt in extracted:
+        for eid, ekind, txt in extracted_by_key[key]:
             tr, notes = old_tr.get((sub, name, eid), ("", ""))
             spk = speakers.get((stem, eid), "") if sub == "mesg" else ""
             csv_rows.append(
@@ -2952,44 +3103,68 @@ def _do_export_tex(db: sqlite3.Connection, args: argparse.Namespace, out_dir: Pa
             unique_rows.append(r)
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    cache: dict = {}
-    ok = skipped = 0
-    for rel, kind, ni, pid, name, crc8 in unique_rows:
-        raw_obj, endian = _read_asset_raw(args.raw, rel, kind, ni, pid, cache)
-        ti = Texture2DInfo(raw_obj, endian)
-        if ti.width == 0 or ti.height == 0:
-            skipped += 1
-            continue
-        if ti.image_data:
-            px = ti.image_data
-        elif ti.stream_path:
-            if kind == "bundle":
-                b = cache[rel][1]
-                ress_name = ti.stream_path.rsplit("/", 1)[-1].encode("utf-8")
-                ress_data = next((pl for pl, nd in zip(b.payloads, b.nodes) if nd[3].endswith(ress_name)), None)
-                if ress_data is None:
-                    skipped += 1; continue
-                px = ress_data[ti.stream_offset : ti.stream_offset + ti.stream_size]
-            else:
-                ress_p = (args.raw / rel).parent / Path(ti.stream_path).name
-                if not ress_p.is_file():
-                    skipped += 1; continue
-                with ress_p.open("rb") as fh:
-                    fh.seek(ti.stream_offset)
-                    px = fh.read(ti.stream_size)
-        else:
-            skipped += 1; continue
-        try:
-            img = decode_texture2d_to_image(ti, px)
-        except FormatError as ex:
-            print(f"  skip {name} (pid={pid}): {ex}")
-            skipped += 1
-            continue
+    by_rel: dict[str, list[tuple]] = collections.defaultdict(list)
+    for row in unique_rows:
+        by_rel[row[0]].append(row)
 
-        out_png = out_dir / f"{_safe_filename(name)}#{crc8}.png"
-        img.save(out_png)
-        ok += 1
-        print(f"  exported {out_png.name} ({ti.width}x{ti.height}, fmt={ti.tex_format}, gobs={ti.gobs_per_block})")
+    def _export_tex_rel(items: list[tuple]) -> tuple[int, int, list[str]]:
+        local_cache: dict = {}
+        ok_n = skip_n = 0
+        logs: list[str] = []
+        for rel, kind, ni, pid, name, crc8 in items:
+            raw_obj, endian = _read_asset_raw(args.raw, rel, kind, ni, pid, local_cache)
+            ti = Texture2DInfo(raw_obj, endian)
+            if ti.width == 0 or ti.height == 0:
+                skip_n += 1
+                continue
+            if ti.image_data:
+                px = ti.image_data
+            elif ti.stream_path:
+                if kind == "bundle":
+                    b = local_cache[rel][1]
+                    ress_name = ti.stream_path.rsplit("/", 1)[-1].encode("utf-8")
+                    ress_data = next((pl for pl, nd in zip(b.payloads, b.nodes) if nd[3].endswith(ress_name)), None)
+                    if ress_data is None:
+                        skip_n += 1; continue
+                    px = ress_data[ti.stream_offset : ti.stream_offset + ti.stream_size]
+                else:
+                    ress_p = (args.raw / rel).parent / Path(ti.stream_path).name
+                    if not ress_p.is_file():
+                        skip_n += 1; continue
+                    with ress_p.open("rb") as fh:
+                        fh.seek(ti.stream_offset)
+                        px = fh.read(ti.stream_size)
+            else:
+                skip_n += 1; continue
+            try:
+                img = decode_texture2d_to_image(ti, px)
+            except FormatError as ex:
+                logs.append(f"  skip {name} (pid={pid}): {ex}")
+                skip_n += 1
+                continue
+
+            out_png = out_dir / f"{_safe_filename(name)}#{crc8}.png"
+            img.save(out_png, compress_level=1)
+            ok_n += 1
+            logs.append(f"  exported {out_png.name} ({ti.width}x{ti.height}, fmt={ti.tex_format}, gobs={ti.gobs_per_block})")
+        return ok_n, skip_n, logs
+
+    ok = skipped = 0
+    groups = list(by_rel.values())
+    if args.workers > 1 and len(groups) > 1:
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            for ok_n, skip_n, logs in pool.map(_export_tex_rel, groups):
+                ok += ok_n
+                skipped += skip_n
+                for line in logs:
+                    print(line)
+    else:
+        for grp in groups:
+            ok_n, skip_n, logs = _export_tex_rel(grp)
+            ok += ok_n
+            skipped += skip_n
+            for line in logs:
+                print(line)
     print(f"[export-tex] done: {ok} exported, {skipped} skipped -> {out_dir}")
 
 
@@ -3020,9 +3195,12 @@ def _do_export_mesh(db: sqlite3.Connection, args: argparse.Namespace, out_dir: P
             seen_nc.add(key)
             unique_rows.append(r)
 
+    # Sort by rel_path so each bundle is read/decompressed once
+    unique_rows.sort(key=lambda r: (r[0], r[2], r[3]))
     out_dir.mkdir(parents=True, exist_ok=True)
     cache: dict = {}
     ext_cache: dict = {}
+    tex_png_cache: dict[tuple[str, int, int, int], tuple[str, bytes] | None] = {}
     ok = skipped = 0
     for rel, kind, ni, pid, name, crc8 in unique_rows:
         raw_obj, endian = _read_asset_raw(args.raw, rel, kind, ni, pid, cache)
@@ -3073,16 +3251,25 @@ def _do_export_mesh(db: sqlite3.Connection, args: argparse.Namespace, out_dir: P
             png_bytes = None
             if albedo_env is not None:
                 _, tfid, tpid = albedo_env
-                dec = _decode_texture_for_pptr(db, args.raw, m_rel_use, m_kind_use, m_sf, m_b, tfid, tpid, ext_cache)
-                if dec is not None:
-                    img, tname, trel, _ = dec
-                    buf = io.BytesIO()
-                    img.save(buf, format="PNG")
-                    png_bytes = buf.getvalue()
+                tkey = (m_rel_use, ni if mfid == 0 else 0, tfid, tpid)
+                if tkey not in tex_png_cache:
+                    dec = _decode_texture_for_pptr(db, args.raw, m_rel_use, m_kind_use, m_sf, m_b, tfid, tpid, ext_cache)
+                    if dec is not None:
+                        img, tname, _, _ = dec
+                        buf = io.BytesIO()
+                        img.save(buf, format="PNG", compress_level=1)
+                        tex_png_cache[tkey] = (tname, buf.getvalue())
+                    else:
+                        tex_png_cache[tkey] = None
+                cached_tex = tex_png_cache[tkey]
+                if cached_tex is not None:
+                    tname, png_bytes = cached_tex
                     if args.with_tex:
                         tex_dir = out_dir / "textures"
                         tex_dir.mkdir(parents=True, exist_ok=True)
-                        (tex_dir / f"{_safe_filename(tname)}.png").write_bytes(png_bytes)
+                        out_tex_p = tex_dir / f"{_safe_filename(tname)}.png"
+                        if not out_tex_p.exists():
+                            out_tex_p.write_bytes(png_bytes)
             mat_textures.append((mname, png_bytes))
 
         out_glb = out_dir / f"{_safe_filename(name)}#{crc8}.glb"
@@ -3120,25 +3307,50 @@ def _do_export_mat(db: sqlite3.Connection, args: argparse.Namespace, out_dir: Pa
             unique_rows.append(r)
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    cache: dict = {}
+    by_rel: dict[str, list[tuple]] = collections.defaultdict(list)
+    for row in unique_rows:
+        by_rel[row[0]].append(row)
+
+    def _export_mat_rel(items: list[tuple]) -> tuple[int, list[str]]:
+        local_cache: dict = {}
+        tex_names_cache: dict[tuple[str, int], dict[int, str]] = {}
+        ok_n = 0
+        logs: list[str] = []
+        for rel, kind, ni, pid, name, crc8 in items:
+            raw_obj, endian = _read_asset_raw(args.raw, rel, kind, ni, pid, local_cache)
+            mi = MaterialInfo(raw_obj, endian)
+            tk = (rel, ni)
+            if tk not in tex_names_cache:
+                entry = local_cache[rel]
+                cur_sf = entry[2][ni] if entry[0] == "bundle" else entry[2]
+                tmap: dict[int, str] = {}
+                for i, o in enumerate(cur_sf.objects):
+                    if o["class_id"] == CLASS_TEXTURE2D:
+                        t_raw = cur_sf.raw(i)
+                        if len(t_raw) >= 4:
+                            tn = struct.unpack_from(cur_sf.endian + "I", t_raw, 0)[0]
+                            tmap[o["path_id"]] = t_raw[4 : 4 + tn].decode("utf-8", "replace")
+                tex_names_cache[tk] = tmap
+            out_json = out_dir / f"{_safe_filename(name)}#{crc8}.mat.json"
+            out_json.write_text(json.dumps(mi.to_dict(tex_names_cache[tk]), indent=2, ensure_ascii=False), encoding="utf-8")
+            ok_n += 1
+            logs.append(f"  exported {out_json.name} (colors={len(mi.colors)}, floats={len(mi.floats)}, tex={len(mi.texenvs)})")
+        return ok_n, logs
+
     ok = 0
-    for rel, kind, ni, pid, name, crc8 in unique_rows:
-        raw_obj, endian = _read_asset_raw(args.raw, rel, kind, ni, pid, cache)
-        mi = MaterialInfo(raw_obj, endian)
-        # Resolve local Texture2D names for readability
-        entry = cache[rel]
-        cur_sf = entry[2][ni] if entry[0] == "bundle" else entry[2]
-        tex_names = {}
-        for i, o in enumerate(cur_sf.objects):
-            if o["class_id"] == CLASS_TEXTURE2D:
-                t_raw = cur_sf.raw(i)
-                if len(t_raw) >= 4:
-                    tn = struct.unpack_from(cur_sf.endian + "I", t_raw, 0)[0]
-                    tex_names[o["path_id"]] = t_raw[4 : 4 + tn].decode("utf-8", "replace")
-        out_json = out_dir / f"{_safe_filename(name)}#{crc8}.mat.json"
-        out_json.write_text(json.dumps(mi.to_dict(tex_names), indent=2, ensure_ascii=False), encoding="utf-8")
-        ok += 1
-        print(f"  exported {out_json.name} (colors={len(mi.colors)}, floats={len(mi.floats)}, tex={len(mi.texenvs)})")
+    groups = list(by_rel.values())
+    if args.workers > 1 and len(groups) > 1:
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            for ok_n, logs in pool.map(_export_mat_rel, groups):
+                ok += ok_n
+                for line in logs:
+                    print(line)
+    else:
+        for grp in groups:
+            ok_n, logs = _export_mat_rel(grp)
+            ok += ok_n
+            for line in logs:
+                print(line)
     print(f"[export-mat] done: {ok} exported -> {out_dir}")
 
 
@@ -3313,6 +3525,139 @@ def _plan_fingerprint(plan: dict) -> str:
     return h.hexdigest()
 
 
+def _build_one_target(
+    raw_dir: Path,
+    out_dir: Path,
+    rel: str,
+    plan: dict,
+    modes: tuple[str, ...],
+    ignore_tokens: tuple[str, ...],
+    tex_cache: tuple[dict, threading.Lock],
+) -> tuple[str, int, list[str]]:
+    src_path = raw_dir / rel
+    out_path = out_dir / rel
+    orig_bytes = src_path.read_bytes()
+    is_bundle = plan["kind"] == "bundle"
+
+    if is_bundle:
+        b = Bundle(orig_bytes)
+        sfs = {ni: Serialized(pl) for ni, (pl, nd) in enumerate(zip(b.payloads, b.nodes)) if nd[2] & 4}
+        ress_ni = next((ni for ni, nd in enumerate(b.nodes) if nd[3].endswith(b".resS")), None)
+        ress_buf = bytearray(b.payloads[ress_ni]) if ress_ni is not None else None
+        ress_dirty = False
+    else:
+        b = None
+        sfs = {0: Serialized(orig_bytes)}
+        ress_path_src = src_path.with_name(src_path.name + ".resS")
+        ress_ni = None
+        ress_buf = bytearray(ress_path_src.read_bytes()) if ress_path_src.is_file() else None
+        ress_dirty = False
+
+    def _alloc_ress(orig_off: int, orig_sz: int, payload: bytes) -> int:
+        nonlocal ress_dirty
+        assert ress_buf is not None
+        if len(payload) <= orig_sz:
+            new_off = orig_off
+            ress_buf[new_off : new_off + len(payload)] = payload
+        else:
+            pad_len = _align(len(ress_buf), 16) - len(ress_buf)
+            if pad_len:
+                ress_buf.extend(b"\0" * pad_len)
+            new_off = len(ress_buf)
+            ress_buf.extend(payload)
+        ress_dirty = True
+        return new_off
+
+    repl: dict[int, dict[int, bytes]] = collections.defaultdict(dict)
+    changes = 0
+    warns_out: list[str] = []
+
+    for ni, sf in sfs.items():
+        for idx, obj in enumerate(sf.objects):
+            pid = obj["path_id"]
+            cid = obj["class_id"]
+            if cid == CLASS_MATERIAL and pid in plan["mat"]:
+                mat_info = MaterialInfo(sf.raw(idx), sf.endian)
+                mat_json = json.loads(plan["mat"][pid].read_text("utf-8-sig"))
+                new_mat = mat_info.patch_from_dict(mat_json)
+                if new_mat != sf.raw(idx):
+                    repl[ni][idx] = new_mat
+                    changes += 1
+            elif cid == CLASS_TEXTASSET and pid in plan["text"]:
+                handler, asset, edits = plan["text"][pid]
+                _, sc, _, _ = parse_textasset(sf.raw(idx), sf.endian)
+                if handler == "mesg":
+                    new_sc, n_app, warns = mesg_patch(asset, sc, edits, ignore_tokens)
+                    for w in warns[:5]:
+                        warns_out.append(f"  WARN: {w}")
+                elif handler == "json":
+                    new_sc, n_app = json_patch(sc, edits)
+                else:
+                    new_sc, n_app = qtable_patch(sc, edits)
+                if n_app > 0 and new_sc != sc:
+                    repl[ni][idx] = replace_textasset_script(sf.raw(idx), new_sc, sf.endian)
+                    changes += n_app
+            elif cid == CLASS_MESH and pid in plan["mesh"]:
+                mi = MeshInfo(sf.raw(idx), sf.endian)
+                bones_tids, _, go_names, transforms = _find_mesh_context(sf, pid)
+                bone_names = [go_names.get(transforms[tid][0], "") for tid in bones_tids if tid in transforms] if bones_tids else None
+                if mi.stream_path and ress_buf is not None:
+                    new_obj, _ = patch_mesh_from_glb(
+                        plan["mesh"][pid],
+                        mi,
+                        bone_names,
+                        mi.stream_path,
+                        0,
+                        ress_alloc=lambda vb, o=mi.stream_offset, s=mi.stream_size: _alloc_ress(o, s, vb),
+                    )
+                else:
+                    new_obj, _ = patch_mesh_from_glb(plan["mesh"][pid], mi, bone_names, "", 0)
+                repl[ni][idx] = new_obj
+                changes += 1
+            elif cid == CLASS_TEXTURE2D and pid in plan["tex"]:
+                ti = Texture2DInfo(sf.raw(idx), sf.endian)
+                if ti.stream_path and ress_buf is not None:
+                    new_obj, _ = encode_png_for_texture2d(
+                        plan["tex"][pid],
+                        ti,
+                        ti.stream_path,
+                        0,
+                        ress_alloc=lambda px, o=ti.stream_offset, s=ti.stream_size: _alloc_ress(o, s, px),
+                        tex_cache=tex_cache,
+                    )
+                else:
+                    new_obj, _ = encode_png_for_texture2d(
+                        plan["tex"][pid],
+                        ti,
+                        "",
+                        0,
+                        tex_cache=tex_cache,
+                    )
+                repl[ni][idx] = new_obj
+                changes += 1
+
+    if changes == 0:
+        return rel, 0, warns_out
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    if is_bundle:
+        assert b is not None
+        payloads = list(b.payloads)
+        for ni, rmap in repl.items():
+            payloads[ni] = sfs[ni].with_objects(rmap)
+        if ress_dirty and ress_ni is not None and ress_buf is not None:
+            payloads[ress_ni] = bytes(ress_buf)
+        forge, extra, pre_assembled = match_crc(b, payloads, orig_bytes, modes) if modes else (None, None, None)
+        new_bundle = pre_assembled if pre_assembled is not None else b.assemble(payloads, forge, extra or b"")[0]
+        out_path.write_bytes(new_bundle)
+    else:
+        out_path.write_bytes(sfs[0].with_objects(repl[0]))
+        if ress_dirty and ress_buf is not None:
+            out_path.with_name(out_path.name + ".resS").write_bytes(bytes(ress_buf))
+
+    return rel, changes, warns_out
+
+
 def cmd_import(args: argparse.Namespace) -> None:
     csv_files, tex_files, mesh_files, mat_files = _expand_inputs(args.input)
     if not csv_files and not tex_files and not mesh_files and not mat_files:
@@ -3329,118 +3674,47 @@ def cmd_import(args: argparse.Namespace) -> None:
     plans = _collect_overrides(db, csv_files, tex_files, mesh_files, mat_files, ignore_tokens)
     print(f"[import] {len(plans)} target Unity file(s) with edits")
     built = skipped_cached = 0
+    pending: list[tuple[str, dict, str]] = []
     for rel, plan in plans.items():
         fp = _plan_fingerprint(plan)
         out_path = args.output / rel
         if args.cache and not args.force and build_cache.get(rel) == fp and out_path.is_file():
             skipped_cached += 1
             continue
+        pending.append((rel, plan, fp))
 
-        src_path = args.raw / rel
-        orig_bytes = src_path.read_bytes()
-        is_bundle = plan["kind"] == "bundle"
+    # Schedule heaviest targets first (LPT) to avoid multi-core tail stragglers
+    pending.sort(key=lambda item: (len(item[1]["tex"]) * 4 + len(item[1]["mesh"]) * 2 + len(item[1]["text"])), reverse=True)
+    tex_cache: tuple[dict, threading.Lock] = ({}, threading.Lock())
 
-        if is_bundle:
-            b = Bundle(orig_bytes)
-            sfs = {ni: Serialized(pl) for ni, (pl, nd) in enumerate(zip(b.payloads, b.nodes)) if nd[2] & 4}
-            ress_ni = next((ni for ni, nd in enumerate(b.nodes) if nd[3].endswith(b".resS")), None)
-            ress_buf = bytearray(b.payloads[ress_ni]) if ress_ni is not None else None
-            ress_dirty = False
-        else:
-            b = None
-            sfs = {0: Serialized(orig_bytes)}
-            ress_path_src = src_path.with_name(src_path.name + ".resS")
-            ress_ni = None
-            ress_buf = bytearray(ress_path_src.read_bytes()) if ress_path_src.is_file() else None
-            ress_dirty = False
-
-        repl: dict[int, dict[int, bytes]] = collections.defaultdict(dict)
-        changes = 0
-
-        for ni, sf in sfs.items():
-            for idx, obj in enumerate(sf.objects):
-                pid = obj["path_id"]
-                cid = obj["class_id"]
-                if cid == CLASS_MATERIAL and pid in plan["mat"]:
-                    mat_info = MaterialInfo(sf.raw(idx), sf.endian)
-                    mat_json = json.loads(plan["mat"][pid].read_text("utf-8-sig"))
-                    new_mat = mat_info.patch_from_dict(mat_json)
-                    if new_mat != sf.raw(idx):
-                        repl[ni][idx] = new_mat
-                        changes += 1
-                elif cid == CLASS_TEXTASSET and pid in plan["text"]:
-                    handler, asset, edits = plan["text"][pid]
-                    _, sc, _, _ = parse_textasset(sf.raw(idx), sf.endian)
-                    if handler == "mesg":
-                        new_sc, n_app, warns = mesg_patch(asset, sc, edits, ignore_tokens)
-                        for w in warns[:5]:
-                            print(f"  WARN: {w}")
-                    elif handler == "json":
-                        new_sc, n_app = json_patch(sc, edits)
-                    else:
-                        new_sc, n_app = qtable_patch(sc, edits)
-                    if n_app > 0 and new_sc != sc:
-                        repl[ni][idx] = replace_textasset_script(sf.raw(idx), new_sc, sf.endian)
-                        changes += n_app
-                elif cid == CLASS_MESH and pid in plan["mesh"]:
-                    mi = MeshInfo(sf.raw(idx), sf.endian)
-                    bones_tids, _, go_names, transforms = _find_mesh_context(sf, pid)
-                    bone_names = [go_names.get(transforms[tid][0], "") for tid in bones_tids if tid in transforms] if bones_tids else None
-                    if mi.stream_path and ress_buf is not None:
-                        _, tmp_vb = patch_mesh_from_glb(plan["mesh"][pid], mi, bone_names, mi.stream_path, 0)
-                        if len(tmp_vb) <= mi.stream_size:
-                            new_off = mi.stream_offset
-                            ress_buf[new_off : new_off + len(tmp_vb)] = tmp_vb
-                        else:
-                            ress_buf += b"\0" * (_align(len(ress_buf), 16) - len(ress_buf))
-                            new_off = len(ress_buf)
-                            ress_buf += tmp_vb
-                        new_obj, _ = patch_mesh_from_glb(plan["mesh"][pid], mi, bone_names, mi.stream_path, new_off)
-                        ress_dirty = True
-                    else:
-                        new_obj, _ = patch_mesh_from_glb(plan["mesh"][pid], mi, bone_names, "", 0)
-                    repl[ni][idx] = new_obj
-                    changes += 1
-                elif cid == CLASS_TEXTURE2D and pid in plan["tex"]:
-                    ti = Texture2DInfo(sf.raw(idx), sf.endian)
-                    if ti.stream_path and ress_buf is not None:
-                        _, tmp_px = encode_png_for_texture2d(plan["tex"][pid], ti, ti.stream_path, 0)
-                        if len(tmp_px) <= ti.stream_size:
-                            new_off = ti.stream_offset
-                            ress_buf[new_off : new_off + len(tmp_px)] = tmp_px
-                        else:
-                            ress_buf += b"\0" * (_align(len(ress_buf), 16) - len(ress_buf))
-                            new_off = len(ress_buf)
-                            ress_buf += tmp_px
-                        new_obj, _ = encode_png_for_texture2d(plan["tex"][pid], ti, ti.stream_path, new_off)
-                        ress_dirty = True
-                    else:
-                        new_obj, _ = encode_png_for_texture2d(plan["tex"][pid], ti, "", 0)
-                    repl[ni][idx] = new_obj
-                    changes += 1
-
-        if changes == 0:
-            continue
-
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        if is_bundle:
-            assert b is not None
-            payloads = list(b.payloads)
-            for ni, rmap in repl.items():
-                payloads[ni] = sfs[ni].with_objects(rmap)
-            if ress_dirty and ress_ni is not None and ress_buf is not None:
-                payloads[ress_ni] = bytes(ress_buf)
-            forge, extra, pre_assembled = match_crc(b, payloads, orig_bytes, modes) if modes else (None, None, None)
-            new_bundle = pre_assembled if pre_assembled is not None else b.assemble(payloads, forge, extra or b"")[0]
-            out_path.write_bytes(new_bundle)
-        else:
-            out_path.write_bytes(sfs[0].with_objects(repl[0]))
-            if ress_dirty and ress_buf is not None:
-                out_path.with_name(out_path.name + ".resS").write_bytes(bytes(ress_buf))
-
-        build_cache[rel] = fp
-        built += 1
-        print(f"  built {rel} ({changes} change(s))")
+    if args.workers > 1 and len(pending) > 1:
+        fp_by_rel = {rel: fp for rel, _, fp in pending}
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            futs = [
+                pool.submit(_build_one_target, args.raw, args.output, rel, plan, modes, ignore_tokens, tex_cache)
+                for rel, plan, _ in pending
+            ]
+            for fut in as_completed(futs):
+                rel, changes, warns_out = fut.result()
+                for w in warns_out:
+                    print(w)
+                if changes == 0:
+                    continue
+                build_cache[rel] = fp_by_rel[rel]
+                built += 1
+                print(f"  built {rel} ({changes} change(s))")
+    else:
+        for rel, plan, fp in pending:
+            _, changes, warns_out = _build_one_target(
+                args.raw, args.output, rel, plan, modes, ignore_tokens, tex_cache
+            )
+            for w in warns_out:
+                print(w)
+            if changes == 0:
+                continue
+            build_cache[rel] = fp
+            built += 1
+            print(f"  built {rel} ({changes} change(s))")
 
     if args.cache:
         args.cache.parent.mkdir(parents=True, exist_ok=True)
