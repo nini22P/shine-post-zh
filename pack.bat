@@ -14,10 +14,10 @@ echo ==================================================
 echo   Usage: pack.bat [--rebuild-fonts] [--clean]
 echo ==================================================
 
-python -c "import lz4, numpy, scipy, PIL, fonttools" >nul 2>&1
+python -c "import lz4, numpy, scipy, PIL, fontTools" >nul 2>&1
 if errorlevel 1 (
     echo Installing required Python packages...
-    python -m pip install lz4 numpy scipy Pillow fonttools
+    python -m pip install lz4 numpy scipy Pillow fontTools
     if errorlevel 1 goto :fail
 )
 
@@ -71,7 +71,7 @@ echo Syncing cached fonts into build\romfs...
 xcopy /e /i /y /q "build\fonts\romfs" "build\romfs" >nul
 if errorlevel 1 goto :fail
 
-echo Importing overrides from data\ into build\romfs...
+echo Importing from data\ into build\romfs...
 python tools\sp_tool.py import --raw raw --index build\index.sqlite -i data -o build --cache build\build_cache.json --no-pronoun-system
 if errorlevel 1 goto :fail
 

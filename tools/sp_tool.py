@@ -4,7 +4,6 @@ sp_tool.py - Shine Post: Be Your IDOL! translation toolchain.
 
 1. export       --raw <game_dir> --index <index.sqlite> --type <text|tex|mesh|mat|all> -o <out_dir> [--filter NAME]
 2. import       --raw <game_dir> --index <index.sqlite> -i <path1> [path2 ...] -o <out_dir>
-                (auto-syncs index.sqlite incrementally)
 
 """
 from __future__ import annotations
@@ -2975,23 +2974,17 @@ def _match_asset_rows(
     lookup: tuple[dict[str, list[tuple[str, int, str]]], dict[tuple[str, int], list[tuple[str, int, str]]], dict[str, list[tuple[str, int, str]]]],
     path: Path,
 ) -> tuple[list[tuple[str, int, str]], bool]:
-    """Match <catalog>_<name>_<PathID>, <name>__<PathID>, <catalog>_<name>, or <name>."""
+    """Match <catalog>_<name>@<PathID>, <name>@<PathID>, <catalog>_<name>, or <name>."""
     by_cat_stem, by_exact_pid, by_name = lookup
     stem = path.name[:-9] if path.name.lower().endswith(".mat.json") else path.stem
     stem_l = stem.lower()
 
-    # 1. Exact <stem>@<PathID> or legacy <stem>__<PathID>
+    # 1. Exact <stem>@<PathID>
     m_pid = re.fullmatch(r"(.+)@(-?\d+)", stem)
     if m_pid:
         hits = by_exact_pid.get((m_pid.group(1).lower(), int(m_pid.group(2))))
         if hits:
             return hits, True
-    if "__" in stem:
-        head, tail = stem.rsplit("__", 1)
-        if tail.lstrip("-").isdigit():
-            hits = by_exact_pid.get((head.lower(), int(tail)))
-            if hits:
-                return hits, True
 
     # 2. Exact <catalog>_<name>
     hits = by_cat_stem.get(stem_l)
@@ -3155,14 +3148,15 @@ def cmd_import(args: argparse.Namespace) -> None:
         for ni, sf in sfs.items():
             for idx, obj in enumerate(sf.objects):
                 pid = obj["path_id"]
-                if pid in plan["mat"]:
+                cid = obj["class_id"]
+                if cid == CLASS_MATERIAL and pid in plan["mat"]:
                     mat_info = MaterialInfo(sf.raw(idx), sf.endian)
                     mat_json = json.loads(plan["mat"][pid].read_text("utf-8-sig"))
                     new_mat = mat_info.patch_from_dict(mat_json)
                     if new_mat != sf.raw(idx):
                         repl[ni][idx] = new_mat
                         changes += 1
-                elif pid in plan["text"]:
+                elif cid == CLASS_TEXTASSET and pid in plan["text"]:
                     handler, asset, edits = plan["text"][pid]
                     _, sc, _, _ = parse_textasset(sf.raw(idx), sf.endian)
                     if handler == "mesg":
@@ -3176,7 +3170,7 @@ def cmd_import(args: argparse.Namespace) -> None:
                     if n_app > 0 and new_sc != sc:
                         repl[ni][idx] = replace_textasset_script(sf.raw(idx), new_sc, sf.endian)
                         changes += n_app
-                elif pid in plan["mesh"]:
+                elif cid == CLASS_MESH and pid in plan["mesh"]:
                     mi = MeshInfo(sf.raw(idx), sf.endian)
                     bones_tids, _, go_names, transforms = _find_mesh_context(sf, pid)
                     bone_names = [go_names.get(transforms[tid][0], "") for tid in bones_tids if tid in transforms] if bones_tids else None
@@ -3195,7 +3189,7 @@ def cmd_import(args: argparse.Namespace) -> None:
                         new_obj, _ = patch_mesh_from_glb(plan["mesh"][pid], mi, bone_names, "", 0)
                     repl[ni][idx] = new_obj
                     changes += 1
-                elif pid in plan["tex"]:
+                elif cid == CLASS_TEXTURE2D and pid in plan["tex"]:
                     ti = Texture2DInfo(sf.raw(idx), sf.endian)
                     if ti.stream_path and ress_buf is not None:
                         _, tmp_px = encode_png_for_texture2d(plan["tex"][pid], ti, ti.stream_path, 0)
