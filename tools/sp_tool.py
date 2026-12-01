@@ -2,7 +2,7 @@
 """
 sp_tool.py - Shine Post: Be Your IDOL! translation toolchain.
 
-1. export       --raw <game_dir> --index <index.sqlite> --type <text|tex|mesh|all> -o <out_dir> [--filter NAME]
+1. export       --raw <game_dir> --index <index.sqlite> --type <text|tex|mesh|mat|all> -o <out_dir> [--filter NAME]
 2. import       --raw <game_dir> --index <index.sqlite> -i <path1> [path2 ...] -o <out_dir>
                 (auto-syncs index.sqlite incrementally)
 
@@ -962,29 +962,151 @@ def _parse_transform(raw: bytes, e: str = "<"):
     return go_pid, pos, rot, scl, children, (pf, pp)
 
 
+class MaterialInfo:
+    """Lossless Unity 6000.0 Material (class 21) parser and property patcher."""
+
+    def __init__(self, raw: bytes, endian: str = "<") -> None:
+        self.raw = raw
+        self.endian = endian
+        e = endian
+        o = 0
+
+        def u32() -> int:
+            nonlocal o
+            v = struct.unpack_from(e + "I", raw, o)[0]; o += 4; return v
+
+        def i32() -> int:
+            nonlocal o
+            v = struct.unpack_from(e + "i", raw, o)[0]; o += 4; return v
+
+        def f32() -> float:
+            nonlocal o
+            v = struct.unpack_from(e + "f", raw, o)[0]; o += 4; return v
+
+        def rstr() -> str:
+            nonlocal o
+            n = u32(); s = raw[o : o + n].decode("utf-8", "replace"); o = _align(o + n, 4); return s
+
+        self.name = rstr()
+        o += 12  # m_Shader
+        self.valid_keywords = [rstr() for _ in range(u32())]
+        self.invalid_keywords = [rstr() for _ in range(u32())]
+        o += 8  # lightmapFlags + enableInstancingVariants/doubleSidedGI+pad
+        self.render_queue_off = o
+        self.render_queue = i32()
+        for _ in range(u32()):
+            rstr(); rstr()  # stringTagMap
+        for _ in range(u32()):
+            rstr()  # disabledShaderPasses
+
+        self.props_off = o
+        self.prefix = raw[:o]
+
+        self.texenvs: list[tuple[str, int, int, list[float], list[float]]] = []
+        for _ in range(u32()):
+            prop = rstr()
+            fid, pid = struct.unpack_from(e + "iq", raw, o); o += 12
+            sx, sy, ox, oy = struct.unpack_from(e + "4f", raw, o); o += 16
+            self.texenvs.append((prop, fid, pid, [sx, sy], [ox, oy]))
+
+        self.ints: list[tuple[str, int]] = []
+        for _ in range(u32()):
+            self.ints.append((rstr(), i32()))
+
+        self.floats: list[tuple[str, float]] = []
+        for _ in range(u32()):
+            self.floats.append((rstr(), f32()))
+
+        self.colors: list[tuple[str, list[float]]] = []
+        for _ in range(u32()):
+            prop = rstr()
+            rgba = list(struct.unpack_from(e + "4f", raw, o)); o += 16
+            self.colors.append((prop, rgba))
+
+        self.tail = raw[o:]
+
+    def to_dict(self, tex_names: dict[int, str] | None = None) -> dict:
+        tex_d: dict[str, dict] = {}
+        for prop, fid, pid, scl, off in self.texenvs:
+            entry: dict = {"scale": scl, "offset": off, "file_id": fid, "path_id": pid}
+            if fid == 0 and tex_names and pid in tex_names:
+                entry["texture"] = tex_names[pid]
+            tex_d[prop] = entry
+        return {
+            "name": self.name,
+            "render_queue": self.render_queue,
+            "colors": {k: v for k, v in self.colors},
+            "floats": {k: v for k, v in self.floats},
+            "ints": {k: v for k, v in self.ints},
+            "textures": tex_d,
+        }
+
+    def patch_from_dict(self, data: dict) -> bytes:
+        e = self.endian
+
+        def wstr(s: str) -> bytes:
+            b = s.encode("utf-8")
+            return struct.pack(e + "I", len(b)) + b + b"\0" * (_align(len(b), 4) - len(b))
+
+        prefix = bytearray(self.prefix)
+        if "render_queue" in data:
+            struct.pack_into(e + "i", prefix, self.render_queue_off, int(data["render_queue"]))
+
+        tex_edits = data.get("textures") or {}
+        new_texenvs = []
+        for prop, fid, pid, scl, off in self.texenvs:
+            ed = tex_edits.get(prop)
+            if isinstance(ed, dict):
+                fid = int(ed.get("file_id", fid))
+                pid = int(ed.get("path_id", pid))
+                scl = [float(x) for x in ed.get("scale", scl)[:2]]
+                off = [float(x) for x in ed.get("offset", off)[:2]]
+            new_texenvs.append((prop, fid, pid, scl, off))
+
+        int_edits = data.get("ints") or {}
+        new_ints = [(k, int(int_edits.get(k, v))) for k, v in self.ints]
+        seen_i = {k for k, _ in new_ints}
+        for k, v in int_edits.items():
+            if k not in seen_i:
+                new_ints.append((k, int(v)))
+
+        flt_edits = data.get("floats") or {}
+        new_floats = [(k, float(flt_edits.get(k, v))) for k, v in self.floats]
+        seen_f = {k for k, _ in new_floats}
+        for k, v in flt_edits.items():
+            if k not in seen_f:
+                new_floats.append((k, float(v)))
+
+        col_edits = data.get("colors") or {}
+        new_colors = []
+        for k, v in self.colors:
+            cv = col_edits.get(k, v)
+            new_colors.append((k, [float(x) for x in cv[:4]]))
+        seen_c = {k for k, _ in new_colors}
+        for k, v in col_edits.items():
+            if k not in seen_c:
+                new_colors.append((k, [float(x) for x in v[:4]]))
+
+        out = bytearray(prefix)
+        out += struct.pack(e + "I", len(new_texenvs))
+        for prop, fid, pid, scl, off in new_texenvs:
+            out += wstr(prop) + struct.pack(e + "iq4f", fid, pid, scl[0], scl[1], off[0], off[1])
+        out += struct.pack(e + "I", len(new_ints))
+        for k, v in new_ints:
+            out += wstr(k) + struct.pack(e + "i", v)
+        out += struct.pack(e + "I", len(new_floats))
+        for k, v in new_floats:
+            out += wstr(k) + struct.pack(e + "f", v)
+        out += struct.pack(e + "I", len(new_colors))
+        for k, v in new_colors:
+            out += wstr(k) + struct.pack(e + "4f", v[0], v[1], v[2], v[3])
+        out += self.tail
+        return bytes(out)
+
+
 def _parse_material_texenvs(raw: bytes, e: str = "<") -> tuple[str, list[tuple[str, int, int]]]:
-    o = 0
-    def u32() -> int:
-        nonlocal o
-        v = struct.unpack_from(e + "I", raw, o)[0]; o += 4; return v
-    def rstr() -> str:
-        nonlocal o
-        n = u32(); s = raw[o : o + n].decode("utf-8", "replace"); o = _align(o + n, 4); return s
-    name = rstr()
-    o += 12  # m_Shader
-    for _ in range(u32()): rstr()
-    for _ in range(u32()): rstr()
-    o += 12
-    for _ in range(u32()): rstr(); rstr()
-    for _ in range(u32()): rstr()
-    ntex = u32()
-    envs: list[tuple[str, int, int]] = []
-    for _ in range(ntex):
-        prop = rstr()
-        fid, pid = struct.unpack_from(e + "iq", raw, o); o += 28
-        if pid != 0:
-            envs.append((prop, fid, pid))
-    return name, envs
+    mi = MaterialInfo(raw, e)
+    return mi.name, [(prop, fid, pid) for prop, fid, pid, _, _ in mi.texenvs if pid != 0]
 
 
 def _parse_renderer_materials(raw: bytes, e: str = "<") -> list[tuple[int, int]]:
@@ -2088,7 +2210,7 @@ def _peek_bundle_info(path: Path, size: int) -> tuple[bool, list[tuple[int, str,
             if soff + meta_end > len(buf):
                 buf = read_prefix(soff + meta_end)
             sf = Serialized(buf[soff : soff + meta_end], strict=False)
-            has_targets = any(obj["class_id"] in (CLASS_TEXTASSET, CLASS_TEXTURE2D, CLASS_MESH, CLASS_MONOBEHAVIOUR) for obj in sf.objects)
+            has_targets = any(obj["class_id"] in (CLASS_MATERIAL, CLASS_TEXTASSET, CLASS_TEXTURE2D, CLASS_MESH, CLASS_MONOBEHAVIOUR) for obj in sf.objects)
             return has_targets, cabs
     except Exception:
         return True, cabs
@@ -2132,6 +2254,11 @@ def _scan_one_file(args: tuple[str, str, int, float, str]) -> tuple[str, str, in
                         msub = struct.unpack_from(sf.endian + "I", mraw, mp)[0]
                         mextra = f"sub{msub}:{'resS' if b'.resS' in mraw[-256:] else 'inline'}"
                         assets.append((ni, obj["path_id"], cid, mextra, mname, cmap.get(obj["path_id"], ""), obj["size"], ""))
+                    elif cid == CLASS_MATERIAL:
+                        mat_raw = sf.raw(i)
+                        mnlen = struct.unpack_from(sf.endian + "I", mat_raw, 0)[0]
+                        mname = mat_raw[4 : 4 + mnlen].decode("utf-8", "replace")
+                        assets.append((ni, obj["path_id"], cid, "mat", mname, cmap.get(obj["path_id"], ""), obj["size"], ""))
                     elif cid == CLASS_MONOBEHAVIOUR:
                         scr = _looks_like_script_monobehaviour(sf.raw(i), sf.endian)
                         if scr is not None:
@@ -2144,7 +2271,7 @@ def _scan_one_file(args: tuple[str, str, int, float, str]) -> tuple[str, str, in
                 sf = Serialized(fh.read(meta_end), strict=False)
                 for obj in sf.objects:
                     cid = obj["class_id"]
-                    if cid not in (CLASS_TEXTASSET, CLASS_TEXTURE2D):
+                    if cid not in (CLASS_TEXTASSET, CLASS_TEXTURE2D, CLASS_MATERIAL):
                         continue
                     fh.seek(sf.data_offset + obj["start"])
                     raw = fh.read(obj["size"])
@@ -2156,6 +2283,10 @@ def _scan_one_file(args: tuple[str, str, int, float, str]) -> tuple[str, str, in
                         ti = Texture2DInfo(raw, sf.endian)
                         extra = f"{ti.width}x{ti.height}:fmt{ti.tex_format}:g{ti.gobs_per_block}"
                         assets.append((0, obj["path_id"], cid, extra, ti.name, "", ti.complete_size, ""))
+                    elif cid == CLASS_MATERIAL:
+                        mnlen = struct.unpack_from(sf.endian + "I", raw, 0)[0]
+                        mname = raw[4 : 4 + mnlen].decode("utf-8", "replace")
+                        assets.append((0, obj["path_id"], cid, "mat", mname, "", obj["size"], ""))
     except Exception:
         pass
     return rel, kind, size, mtime, assets, cabs
@@ -2594,7 +2725,7 @@ def _do_export_tex(db: sqlite3.Connection, args: argparse.Namespace, out_dir: Pa
 
         base_stem = _asset_catalog_stem(rel, name, a_addr, b_addr)
         if len(stem_pids[base_stem.lower()]) > 1:
-            out_png = out_dir / f"{base_stem}_{pid}.png"
+            out_png = out_dir / f"{base_stem}@{pid}.png"
         else:
             out_png = out_dir / f"{base_stem}.png"
         img.save(out_png)
@@ -2697,7 +2828,7 @@ def _do_export_mesh(db: sqlite3.Connection, args: argparse.Namespace, out_dir: P
             mat_textures.append((mname, png_bytes))
 
         base_stem = _asset_catalog_stem(rel, name, a_addr, b_addr)
-        out_glb = out_dir / (f"{base_stem}_{pid}.glb" if len(stem_pids[base_stem.lower()]) > 1 else f"{base_stem}.glb")
+        out_glb = out_dir / (f"{base_stem}@{pid}.glb" if len(stem_pids[base_stem.lower()]) > 1 else f"{base_stem}.glb")
         try:
             export_mesh_to_glb(mi, ress_bytes, out_glb, bones_tids, go_names, transforms, mat_textures)
             ok += 1
@@ -2708,13 +2839,60 @@ def _do_export_mesh(db: sqlite3.Connection, args: argparse.Namespace, out_dir: P
     print(f"[export-mesh] done: {ok} exported, {skipped} skipped -> {out_dir}")
 
 
+# =============================================================================
+# Export Material -> JSON (.mat.json)
+# =============================================================================
+def _do_export_mat(db: sqlite3.Connection, args: argparse.Namespace, out_dir: Path) -> None:
+    q = (
+        "SELECT b.rel_path, b.kind, a.node_idx, a.path_id, a.name, a.subtype, a.address, b.address "
+        "FROM assets a JOIN bundles b ON a.bundle_id=b.id WHERE a.class_id=?"
+    )
+    params: list = [CLASS_MATERIAL]
+    if args.filter:
+        q += " AND (a.name LIKE ? OR a.address LIKE ? OR b.address LIKE ?)"
+        pat = f"%{args.filter}%"
+        params.extend([pat, pat, pat])
+    rows = db.execute(q + " ORDER BY a.name, b.rel_path", params).fetchall()
+
+    # Global stem uniqueness across all Material rows
+    stem_pids: dict[str, set[int]] = collections.defaultdict(set)
+    for rel_i, name_i, pid_i, a_i, b_i in db.execute(
+        "SELECT b.rel_path, a.name, a.path_id, a.address, b.address "
+        "FROM assets a JOIN bundles b ON a.bundle_id=b.id WHERE a.class_id=?",
+        (CLASS_MATERIAL,),
+    ):
+        stem_pids[_asset_catalog_stem(rel_i, name_i, a_i, b_i).lower()].add(pid_i)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    cache: dict = {}
+    ok = 0
+    for rel, kind, ni, pid, name, _, a_addr, b_addr in rows:
+        raw_obj, endian = _read_asset_raw(args.raw, rel, kind, ni, pid, cache)
+        mi = MaterialInfo(raw_obj, endian)
+        # Resolve local Texture2D names for readability
+        entry = cache[rel]
+        cur_sf = entry[2][ni] if entry[0] == "bundle" else entry[2]
+        tex_names = {}
+        for i, o in enumerate(cur_sf.objects):
+            if o["class_id"] == CLASS_TEXTURE2D:
+                t_raw = cur_sf.raw(i)
+                tn = struct.unpack_from(cur_sf.endian + "I", t_raw, 0)[0]
+                tex_names[o["path_id"]] = t_raw[4 : 4 + tn].decode("utf-8", "replace")
+        base_stem = _asset_catalog_stem(rel, name, a_addr, b_addr)
+        out_json = out_dir / (f"{base_stem}@{pid}.mat.json" if len(stem_pids[base_stem.lower()]) > 1 else f"{base_stem}.mat.json")
+        out_json.write_text(json.dumps(mi.to_dict(tex_names), indent=2, ensure_ascii=False), encoding="utf-8")
+        ok += 1
+        print(f"  exported {out_json.name} (colors={len(mi.colors)}, floats={len(mi.floats)}, tex={len(mi.texenvs)})")
+    print(f"[export-mat] done: {ok} exported -> {out_dir}")
+
+
 def cmd_export(args: argparse.Namespace) -> None:
     raw_types = [t.strip().lower() for t in args.type.split(",") if t.strip()]
-    valid = {"text", "tex", "mesh", "all"}
+    valid = {"text", "tex", "mesh", "mat", "all"}
     bad = [t for t in raw_types if t not in valid]
     if not raw_types or bad:
-        sys.exit(f"error: invalid --type {args.type!r} (choose comma-separated from: text, tex, mesh, all)")
-    types = ["text", "tex", "mesh"] if "all" in raw_types else list(dict.fromkeys(raw_types))
+        sys.exit(f"error: invalid --type {args.type!r} (choose comma-separated from: text, tex, mesh, mat, all)")
+    types = ["text", "tex", "mesh", "mat"] if "all" in raw_types else list(dict.fromkeys(raw_types))
 
     db = ensure_index(args.raw, args.index, workers=args.workers, rescan=args.rescan)
     out_root: Path = args.output
@@ -2725,17 +2903,19 @@ def cmd_export(args: argparse.Namespace) -> None:
         _do_export_tex(db, args, out_root / "textures")
     if "mesh" in types:
         _do_export_mesh(db, args, out_root / "meshes")
+    if "mat" in types:
+        _do_export_mat(db, args, out_root / "materials")
 
 
 # =============================================================================
 # Build: Unified Inputs (-i) -> LayeredFS romfs
 # =============================================================================
 def _expand_inputs(inputs: list[str]) -> tuple[list[Path], list[Path], list[Path], list[Path]]:
-    """Classify mixed file/directory inputs by extension whitelist (.csv, .png, .glb, .bin/.bytes)."""
+    """Classify mixed file/directory inputs by extension whitelist (.csv, .png, .glb, .mat.json)."""
     csv_files: list[Path] = []
     tex_files: list[Path] = []
     mesh_files: list[Path] = []
-    bin_files: list[Path] = []
+    mat_files: list[Path] = []
 
     raw_items: list[Path] = []
     for item in inputs:
@@ -2749,17 +2929,16 @@ def _expand_inputs(inputs: list[str]) -> tuple[list[Path], list[Path], list[Path
             sys.exit(f"error: input path not found: {p}")
         files = [p] if p.is_file() else sorted(f for f in p.rglob("*") if f.is_file())
         for f in files:
-            ext = f.suffix.lower()
-            if ext == ".csv":
+            name_l = f.name.lower()
+            if name_l.endswith(".csv"):
                 csv_files.append(f)
-            elif ext == ".png":
+            elif name_l.endswith(".png"):
                 tex_files.append(f)
-            elif ext == ".glb":
+            elif name_l.endswith(".glb"):
                 mesh_files.append(f)
-            elif ext in (".bin", ".bytes"):
-                bin_files.append(f)
+            elif name_l.endswith(".mat.json"):
+                mat_files.append(f)
 
-    # Deduplicate preserving order
     def dedup(lst: list[Path]) -> list[Path]:
         seen: set[Path] = set()
         out: list[Path] = []
@@ -2770,7 +2949,7 @@ def _expand_inputs(inputs: list[str]) -> tuple[list[Path], list[Path], list[Path
                 out.append(x)
         return out
 
-    return dedup(csv_files), dedup(tex_files), dedup(mesh_files), dedup(bin_files)
+    return dedup(csv_files), dedup(tex_files), dedup(mesh_files), dedup(mat_files)
 
 
 def _build_asset_lookup(db: sqlite3.Connection, class_id: int) -> tuple[dict[str, list[tuple[str, int, str]]], dict[tuple[str, int], list[tuple[str, int, str]]], dict[str, list[tuple[str, int, str]]]]:
@@ -2798,17 +2977,21 @@ def _match_asset_rows(
 ) -> tuple[list[tuple[str, int, str]], bool]:
     """Match <catalog>_<name>_<PathID>, <name>__<PathID>, <catalog>_<name>, or <name>."""
     by_cat_stem, by_exact_pid, by_name = lookup
-    stem = path.stem
+    stem = path.name[:-9] if path.name.lower().endswith(".mat.json") else path.stem
     stem_l = stem.lower()
 
-    # 1. Exact <name>__<PathID> (legacy) or <catalog>_<name>_<PathID>
-    for sep in ("__", "_"):
-        if sep in stem:
-            head, tail = stem.rsplit(sep, 1)
-            if tail.lstrip("-").isdigit():
-                hits = by_exact_pid.get((head.lower(), int(tail)))
-                if hits:
-                    return hits, True
+    # 1. Exact <stem>@<PathID> or legacy <stem>__<PathID>
+    m_pid = re.fullmatch(r"(.+)@(-?\d+)", stem)
+    if m_pid:
+        hits = by_exact_pid.get((m_pid.group(1).lower(), int(m_pid.group(2))))
+        if hits:
+            return hits, True
+    if "__" in stem:
+        head, tail = stem.rsplit("__", 1)
+        if tail.lstrip("-").isdigit():
+            hits = by_exact_pid.get((head.lower(), int(tail)))
+            if hits:
+                return hits, True
 
     # 2. Exact <catalog>_<name>
     hits = by_cat_stem.get(stem_l)
@@ -2827,7 +3010,7 @@ def _collect_overrides(
     csv_files: list[Path],
     tex_files: list[Path],
     mesh_files: list[Path],
-    bin_files: list[Path],
+    mat_files: list[Path],
     ignore_tokens: tuple[str, ...] = (),
 ):
     plans: dict[str, dict] = {}
@@ -2835,7 +3018,7 @@ def _collect_overrides(
 
     def ensure(rel: str) -> dict:
         if rel not in plans:
-            plans[rel] = {"kind": bundle_kinds[rel], "text": {}, "tex": {}, "mesh": {}, "bin": {}}
+            plans[rel] = {"kind": bundle_kinds[rel], "text": {}, "tex": {}, "mesh": {}, "mat": {}}
         return plans[rel]
 
     for csv_path in csv_files:
@@ -2866,7 +3049,7 @@ def _collect_overrides(
         if not is_exact:
             uniq_subs = {m[2] for m in matches}
             if len(uniq_subs) > 1:
-                print(f"  WARN: {png.name} matched {len(matches)} textures with different sizes/formats {sorted(uniq_subs)}; use <Name>__<PathID>.png to target one")
+                print(f"  WARN: {png.name} matched {len(matches)} textures with different sizes/formats {sorted(uniq_subs)}; use <Name>@<PathID>.png to target one")
         for rel, pid, _ in matches:
             prev = ensure(rel)["tex"].get(pid)
             if prev is not None and prev != png:
@@ -2881,7 +3064,7 @@ def _collect_overrides(
             print(f"  WARN: mesh not found in index (skipped): {glb}")
             continue
         if not is_exact and len({m[1] for m in matches}) > 1:
-            print(f"  WARN: {glb.name} matched {len(matches)} meshes with different PathIDs (skipped; use <catalog>_<name>[_<PathID>].glb)")
+            print(f"  WARN: {glb.name} matched {len(matches)} meshes with different PathIDs (skipped; use <catalog>_<name>[@<PathID>].glb)")
             continue
         for rel, pid, _ in matches:
             prev = ensure(rel)["mesh"].get(pid)
@@ -2889,18 +3072,20 @@ def _collect_overrides(
                 sys.exit(f"error: duplicate mesh override for {rel}#{pid}: {prev} vs {glb}")
             ensure(rel)["mesh"][pid] = glb
 
-    bin_lookup = _build_asset_lookup(db, CLASS_TEXTASSET) if bin_files else None
-    for bf in bin_files:
-        assert bin_lookup is not None
-        matches, _ = _match_asset_rows(bin_lookup, bf)
+    mat_lookup = _build_asset_lookup(db, CLASS_MATERIAL) if mat_files else None
+    for mf in mat_files:
+        assert mat_lookup is not None
+        matches, is_exact = _match_asset_rows(mat_lookup, mf)
         if not matches:
-            print(f"  WARN: binary TextAsset not found in index (skipped): {bf}")
+            print(f"  WARN: material not found in index (skipped): {mf}")
             continue
+        if not is_exact and len({m[1] for m in matches}) > 1:
+            print(f"  WARN: {mf.name} matched {len(matches)} materials with different PathIDs (use <catalog>_<name>[@<PathID>].mat.json to target one)")
         for rel, pid, _ in matches:
-            prev = ensure(rel)["bin"].get(pid)
-            if prev is not None and prev != bf:
-                sys.exit(f"error: duplicate binary override for {rel}#{pid}: {prev} vs {bf}")
-            ensure(rel)["bin"][pid] = bf
+            prev = ensure(rel)["mat"].get(pid)
+            if prev is not None and prev != mf:
+                sys.exit(f"error: duplicate material override for {rel}#{pid}: {prev} vs {mf}")
+            ensure(rel)["mat"][pid] = mf
     return plans
 
 
@@ -2916,17 +3101,17 @@ def _plan_fingerprint(plan: dict) -> str:
     for pid, pth in sorted(plan["mesh"].items()):
         st = pth.stat()
         h.update(f"M:{pid}:{pth.name}:{st.st_size}:{st.st_mtime_ns}".encode())
-    for pid, pth in sorted(plan["bin"].items()):
+    for pid, pth in sorted(plan["mat"].items()):
         st = pth.stat()
-        h.update(f"B:{pid}:{pth.name}:{st.st_size}:{st.st_mtime_ns}".encode())
+        h.update(f"A:{pid}:{pth.name}:{st.st_size}:{st.st_mtime_ns}".encode())
     return h.hexdigest()
 
 
 def cmd_import(args: argparse.Namespace) -> None:
     _need_lz4()
-    csv_files, tex_files, mesh_files, bin_files = _expand_inputs(args.input)
-    if not csv_files and not tex_files and not mesh_files and not bin_files:
-        sys.exit("error: no valid overrides found in -i/--input (.csv, .png, .glb, .bin, .bytes)")
+    csv_files, tex_files, mesh_files, mat_files = _expand_inputs(args.input)
+    if not csv_files and not tex_files and not mesh_files and not mat_files:
+        sys.exit("error: no valid overrides found in -i/--input (.csv, .png, .glb, .mat.json)")
     t0 = time.time()
     db = ensure_index(args.raw, args.index, workers=args.workers, rescan=args.rescan)
     build_cache: dict[str, str] = (
@@ -2935,8 +3120,8 @@ def cmd_import(args: argparse.Namespace) -> None:
     modes = {"both": ("data", "file"), "data": ("data",), "file": ("file",), "none": ()}[args.match_crc]
     ignore_tokens = ("$[僕]",) if args.no_pronoun_system else ()
 
-    print(f"[import] inputs: {len(csv_files)} csv, {len(tex_files)} png, {len(mesh_files)} glb, {len(bin_files)} bin")
-    plans = _collect_overrides(db, csv_files, tex_files, mesh_files, bin_files, ignore_tokens)
+    print(f"[import] inputs: {len(csv_files)} csv, {len(tex_files)} png, {len(mesh_files)} glb, {len(mat_files)} mat")
+    plans = _collect_overrides(db, csv_files, tex_files, mesh_files, mat_files, ignore_tokens)
     print(f"[import] {len(plans)} target Unity file(s) with edits")
     built = skipped_cached = 0
     for rel, plan in plans.items():
@@ -2970,10 +3155,13 @@ def cmd_import(args: argparse.Namespace) -> None:
         for ni, sf in sfs.items():
             for idx, obj in enumerate(sf.objects):
                 pid = obj["path_id"]
-                if pid in plan["bin"]:
-                    new_sc = plan["bin"][pid].read_bytes()
-                    repl[ni][idx] = replace_textasset_script(sf.raw(idx), new_sc, sf.endian)
-                    changes += 1
+                if pid in plan["mat"]:
+                    mat_info = MaterialInfo(sf.raw(idx), sf.endian)
+                    mat_json = json.loads(plan["mat"][pid].read_text("utf-8-sig"))
+                    new_mat = mat_info.patch_from_dict(mat_json)
+                    if new_mat != sf.raw(idx):
+                        repl[ni][idx] = new_mat
+                        changes += 1
                 elif pid in plan["text"]:
                     handler, asset, edits = plan["text"][pid]
                     _, sc, _, _ = parse_textasset(sf.raw(idx), sf.endian)
@@ -3058,10 +3246,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
 
-    ex = sp.add_parser("export", help="Export text (CSV), textures (PNG), and/or meshes (GLB)")
+    ex = sp.add_parser("export", help="Export text (CSV), textures (PNG), meshes (GLB), and/or materials (.mat.json)")
     ex.add_argument("--raw", type=Path, required=True, help="Original game dump directory")
     ex.add_argument("--index", type=Path, required=True, help="SQLite index cache path (auto-created/synced)")
-    ex.add_argument("--type", required=True, help="Comma-separated export types (required): text, tex, mesh, or all")
+    ex.add_argument("--type", required=True, help="Comma-separated export types (required): text, tex, mesh, mat, or all")
     ex.add_argument("-o", "--output", type=Path, required=True, help="Output directory (or .csv path when --type text)")
     ex.add_argument("--filter", default="", help="Substring filter on asset name or catalog address (for tex/mesh)")
     ex.add_argument("--with-tex", action="store_true", help="When exporting mesh, also save linked baseColor PNGs")
@@ -3074,7 +3262,7 @@ def main() -> None:
     b = sp.add_parser("import", help="Patch bundles/serialized files from unified inputs (-i) -> LayeredFS")
     b.add_argument("--raw", type=Path, required=True, help="Original game dump directory")
     b.add_argument("--index", type=Path, required=True, help="SQLite index cache path (auto-created/synced)")
-    b.add_argument("-i", "--input", nargs="+", required=True, help="Files or directories (.csv, .png, .glb, .bin/.bytes); comma-separated or multiple args")
+    b.add_argument("-i", "--input", nargs="+", required=True, help="Files or directories (.csv, .png, .glb, .mat.json); comma-separated or multiple args")
     b.add_argument("--cache", type=Path, default=None, help="Optional JSON build cache path for incremental rebuilds")
     b.add_argument("-o", "--output", type=Path, required=True, help="Output LayeredFS directory")
     b.add_argument("--match-crc", choices=["both", "data", "file", "none"], default="both")
