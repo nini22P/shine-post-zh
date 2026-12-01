@@ -14,10 +14,10 @@ echo ==================================================
 echo   Usage: pack.bat [--rebuild-fonts] [--clean]
 echo ==================================================
 
-python -c "import lz4, numpy, scipy, PIL, fontTools" >nul 2>&1
+python -c "import lz4, numpy, scipy, PIL, fontTools, texture2ddecoder, astc-encoder-py" >nul 2>&1
 if errorlevel 1 (
     echo Installing required Python packages...
-    python -m pip install lz4 numpy scipy Pillow fontTools
+    python -m pip install lz4 numpy scipy Pillow fontTools texture2ddecoder astc-encoder-py
     if errorlevel 1 goto :fail
 )
 

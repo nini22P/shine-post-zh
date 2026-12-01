@@ -23,10 +23,9 @@ import sys
 import time
 import zlib
 
-try:
-    import lz4.block as _lz4
-except ImportError:
-    _lz4 = None
+import lz4.block as lz4
+import texture2ddecoder
+from astc_encoder import ASTCConfig, ASTCContext, ASTCImage, ASTCProfile, ASTCSwizzle, ASTCType
 
 SIG = b"UnityFS\0"
 CATALOG_MAGIC = 0x0DE38942
@@ -57,11 +56,6 @@ class FormatError(Exception):
 def _align(n: int, a: int) -> int:
     return (n + a - 1) // a * a
 
-
-def _need_lz4():
-    if _lz4 is None:
-        sys.exit("error: missing lz4 package (pip install lz4)")
-    return _lz4
 
 
 def _need_imaging():
@@ -170,7 +164,6 @@ class Bundle:
     """UnityFS v7/v8 container with lossless layout-preserving reassembly."""
 
     def __init__(self, data: bytes) -> None:
-        lz4 = _need_lz4()
         if data[:8] != SIG:
             raise FormatError("not a UnityFS bundle")
         self.version: int = struct.unpack_from(">I", data, 8)[0]
@@ -254,7 +247,6 @@ class Bundle:
         return bytes(out), [n for n in new_nodes if n is not None]
 
     def assemble(self, payloads: list[bytes], forge: bytes | None = None, extra_trailer: bytes = b"") -> tuple[bytes, bytes]:
-        lz4 = _need_lz4()
         stream_b, nodes = self.build_stream(payloads)
         stream = bytearray(stream_b)
         if forge is not None:
@@ -562,7 +554,7 @@ def build_ampere_platform_blob(total_size: int, gobs_per_block: int) -> bytes:
     log2_g = gobs_per_block.bit_length() - 1
     blob = bytearray(92)
     struct.pack_into("<IIII", blob, 0, 2, 0x33, log2_g, 0x000100C9)
-    struct.pack_into("<II", blob, 80, total_size, total_size)
+    struct.pack_into("<II", blob, 84, total_size, total_size)
     return bytes(blob)
 
 
@@ -637,76 +629,339 @@ def _decode_dxt5_alpha_blocks(np, blocks):
     return out.reshape(blocks.shape[0], blocks.shape[1], 4, 4)
 
 
+_ASTC_BLOCK_DIMS = {
+    48: (4, 4), 49: (5, 5), 50: (6, 6), 51: (8, 8), 52: (10, 10), 53: (12, 12),
+    54: (4, 4), 55: (5, 5), 56: (6, 6), 57: (8, 8), 58: (10, 10), 59: (12, 12),
+}
+
+
+def _deswizzle_or_linear(np, raw_pixels: bytes, rows: int, row_bytes: int, gobs_per_block: int):
+    if gobs_per_block > 0:
+        h_pad = _align(rows, 8 * gobs_per_block)
+        wb_pad = _align(row_bytes, 64)
+        return deswizzle_ampere_2d(raw_pixels, h_pad, wb_pad, gobs_per_block)[:rows, :row_bytes]
+    return np.frombuffer(raw_pixels[: rows * row_bytes], dtype=np.uint8).reshape(rows, row_bytes)
+
+
 def decode_texture2d_to_image(info: Texture2DInfo, raw_pixels: bytes):
     np, Image = _need_imaging()
     w, h = info.width, info.height
+    fmt = info.tex_format
+    g = info.gobs_per_block
 
-    if info.tex_format in (10, 12):  # DXT1 (BC1) / DXT5 (BC3)
-        bpb = 8 if info.tex_format == 10 else 16
+    if fmt in (28, 29):  # DXT1Crunched (28), DXT5Crunched (29)
+        raw_pixels = texture2ddecoder.unpack_unity_crunch(raw_pixels)
+        fmt = 10 if fmt == 28 else 12
+        g = 0
+
+    if fmt in (10, 12, 26, 27):  # DXT1 (10), DXT5 (12), BC4 (26), BC5 (27)
+        bpb = 8 if fmt in (10, 26) else 16
         bw = max(1, (w + 3) // 4)
         bh = max(1, (h + 3) // 4)
-        wb = bw * bpb
-        if info.gobs_per_block > 0:
-            g = info.gobs_per_block
-            h_pad = _align(bh, 8 * g)
-            wb_pad = _align(wb, 64)
-            lin = deswizzle_ampere_2d(raw_pixels, h_pad, wb_pad, g)[:bh, :wb]
-        else:
-            lin = np.frombuffer(raw_pixels[: bh * wb], dtype=np.uint8).reshape(bh, wb)
+        lin = _deswizzle_or_linear(np, raw_pixels, bh, bw * bpb, g)
         blocks = lin.reshape(bh, bw, bpb)
-        if info.tex_format == 10:
+        if fmt == 10:
             rgba = _decode_dxt_color_blocks(np, blocks, has_punchthrough=True)
-        else:
+        elif fmt == 12:
             rgba = _decode_dxt_color_blocks(np, blocks[..., 8:16], has_punchthrough=False)
             rgba[..., 3] = _decode_dxt5_alpha_blocks(np, blocks[..., 0:8])
+        elif fmt == 26:  # BC4: single channel
+            r = _decode_dxt5_alpha_blocks(np, blocks)
+            img_arr = r.transpose(0, 2, 1, 3).reshape(bh * 4, bw * 4)[:h, :w]
+            return Image.fromarray(img_arr[::-1, :], mode="L")
+        else:  # BC5 (27): two BC4 blocks -> R, G; reconstruct B normal
+            r = _decode_dxt5_alpha_blocks(np, blocks[..., 0:8])
+            gr = _decode_dxt5_alpha_blocks(np, blocks[..., 8:16])
+            nx = r.astype(np.float32) * (2.0 / 255.0) - 1.0
+            ny = gr.astype(np.float32) * (2.0 / 255.0) - 1.0
+            nz = np.sqrt(np.clip(1.0 - nx * nx - ny * ny, 0.0, 1.0))
+            b_ch = np.clip((nz * 0.5 + 0.5) * 255.0 + 0.5, 0, 255).astype(np.uint8)
+            a_ch = np.full_like(r, 255)
+            rgba = np.stack([r, gr, b_ch, a_ch], axis=-1)
         img_arr = rgba.transpose(0, 2, 1, 3, 4).reshape(bh * 4, bw * 4, 4)[:h, :w, :]
         return Image.fromarray(img_arr[::-1, :, :], mode="RGBA")
 
-    bpp_map = {1: 1, 3: 3, 4: 4}
-    if info.tex_format not in bpp_map:
+    if fmt in _ASTC_BLOCK_DIMS or fmt in (24, 25):  # ASTC / BC6H (24) / BC7 (25)
+        if fmt in _ASTC_BLOCK_DIMS:
+            bx, by = _ASTC_BLOCK_DIMS[fmt]
+            bw = max(1, (w + bx - 1) // bx)
+            bh = max(1, (h + by - 1) // by)
+            lin = np.ascontiguousarray(_deswizzle_or_linear(np, raw_pixels, bh, bw * 16, g))
+            bgra = texture2ddecoder.decode_astc(lin.tobytes(), w, h, bx, by)
+        else:
+            bw = max(1, (w + 3) // 4)
+            bh = max(1, (h + 3) // 4)
+            lin = np.ascontiguousarray(_deswizzle_or_linear(np, raw_pixels, bh, bw * 16, g))
+            bgra = texture2ddecoder.decode_bc6(lin.tobytes(), w, h) if fmt == 24 else texture2ddecoder.decode_bc7(lin.tobytes(), w, h)
+        arr = np.frombuffer(bgra, dtype=np.uint8).reshape(h, w, 4)[::-1, :, [2, 1, 0, 3]]
+        return Image.fromarray(arr, mode="RGBA")
+
+    if fmt == 17:  # RGBAHalf (4 x float16 = 8 bytes/pixel)
+        lin = np.ascontiguousarray(_deswizzle_or_linear(np, raw_pixels, h, w * 8, g))
+        f16 = lin.view("<f2").reshape(h, w, 4).astype(np.float32)
+        rgba = np.clip(f16 * 255.0 + 0.5, 0.0, 255.0).astype(np.uint8)
+        return Image.fromarray(rgba[::-1, :, :], mode="RGBA")
+
+    if fmt == 62:  # RG16 (2 x uint8 = 2 bytes/pixel)
+        lin = np.ascontiguousarray(_deswizzle_or_linear(np, raw_pixels, h, w * 2, g)).reshape(h, w, 2)
+        rgba = np.zeros((h, w, 4), dtype=np.uint8)
+        rgba[..., 0:2] = lin
+        rgba[..., 3] = 255
+        return Image.fromarray(rgba[::-1, :, :], mode="RGBA")
+
+    bpp_map = {1: 1, 3: 3, 4: 4, 63: 1}  # Alpha8=1, RGB24=3, RGBA32=4, R8=63
+    if fmt not in bpp_map:
         raise FormatError(
-            f"unsupported TextureFormat {info.tex_format} for direct PNG export "
-            "(supported: Alpha8=1, RGB24=3, RGBA32=4, DXT1=10, DXT5=12)"
+            f"unsupported TextureFormat {fmt} for direct PNG export "
+            "(supported: Alpha8=1, RGB24=3, RGBA32=4, DXT1=10, DXT5=12, RGBAHalf=17, BC6H=24, BC7=25, BC4=26, BC5=27, DXT1/5Crunched=28/29, ASTC=48-59, RG16=62, R8=63)"
         )
-    bpp = bpp_map[info.tex_format]
-    if info.gobs_per_block > 0:
-        g = info.gobs_per_block
-        h_pad = _align(h, 8 * g)
-        wb_pad = _align(w * bpp, 64)
-        lin = deswizzle_ampere_2d(raw_pixels, h_pad, wb_pad, g)[:h, : w * bpp]
-    else:
-        lin = np.frombuffer(raw_pixels[: h * w * bpp], dtype=np.uint8).reshape(h, w * bpp)
+    bpp = 4 if (fmt == 3 and g > 0) else bpp_map[fmt]
+    lin = _deswizzle_or_linear(np, raw_pixels, h, w * bpp, g)
     if bpp == 1:
         return Image.fromarray(lin[::-1, :], mode="L")
     arr = lin.reshape(h, w, bpp)[::-1, :, :]
+    if fmt == 3 and bpp == 4:  # Switch 2 Ampere-swizzled RGB24 is stored as 4 bpp RGBX
+        return Image.fromarray(arr[:, :, :3], mode="RGB")
     return Image.fromarray(arr, mode="RGB" if bpp == 3 else "RGBA")
+
+
+def _pad_to_blocks(np, arr, bx: int, by: int):
+    h, w = arr.shape[:2]
+    bw = max(1, (w + bx - 1) // bx)
+    bh = max(1, (h + by - 1) // by)
+    pad_h = bh * by - h
+    pad_w = bw * bx - w
+    if pad_h or pad_w:
+        pad_spec = ((0, pad_h), (0, pad_w)) + ((0, 0),) * (arr.ndim - 2)
+        arr = np.pad(arr, pad_spec, mode="edge")
+    return arr, bw, bh
+
+
+def _encode_bc4_blocks(np, vals):
+    """Vectorized BC4/DXT5-alpha encoder. vals: (bh, bw, 4, 4) uint8 -> (bh, bw, 8) uint8."""
+    bh, bw = vals.shape[:2]
+    v = vals.reshape(-1, 16).astype(np.int32)
+    a0 = v.max(axis=1)
+    a1 = v.min(axis=1)
+
+    pal = np.empty((v.shape[0], 8), dtype=np.int32)
+    pal[:, 0] = a0
+    pal[:, 1] = a1
+    pal[:, 2] = (6 * a0 + 1 * a1 + 3) // 7
+    pal[:, 3] = (5 * a0 + 2 * a1 + 3) // 7
+    pal[:, 4] = (4 * a0 + 3 * a1 + 3) // 7
+    pal[:, 5] = (3 * a0 + 4 * a1 + 3) // 7
+    pal[:, 6] = (2 * a0 + 5 * a1 + 3) // 7
+    pal[:, 7] = (1 * a0 + 6 * a1 + 3) // 7
+
+    idx = np.argmin(np.abs(v[:, :, None] - pal[:, None, :]), axis=2).astype(np.uint64)
+    idx[a0 == a1] = 0
+    shifts = np.arange(0, 48, 3, dtype=np.uint64)
+    bits = np.sum(idx << shifts[None, :], axis=1)
+
+    out = np.empty((v.shape[0], 8), dtype=np.uint8)
+    out[:, 0] = a0.astype(np.uint8)
+    out[:, 1] = a1.astype(np.uint8)
+    for k in range(6):
+        out[:, 2 + k] = ((bits >> (8 * k)) & 0xFF).astype(np.uint8)
+    return out.reshape(bh, bw, 8)
+
+
+def _encode_bc1_blocks(np, rgba_blocks, allow_punchthrough: bool):
+    """Vectorized BC1/DXT1 color block encoder. rgba_blocks: (bh, bw, 4, 4, 4) uint8 -> (bh, bw, 8) uint8."""
+    bh, bw = rgba_blocks.shape[:2]
+    flat = rgba_blocks.reshape(-1, 16, 4)
+    n = flat.shape[0]
+    rgb_i = flat[..., :3].astype(np.int32)
+    rgb = flat[..., :3].astype(np.float32)
+    alpha = flat[..., 3]
+
+    if allow_punchthrough:
+        trans = alpha < 128
+        has_trans = trans.any(axis=1)
+        op_f = (~trans).astype(np.float32)
+        cnt = np.maximum(op_f.sum(axis=1, keepdims=True), 1.0)
+        mu = (rgb * op_f[:, :, None]).sum(axis=1, keepdims=True) / cnt[:, :, None]
+        d = (rgb - mu) * op_f[:, :, None]
+    else:
+        trans = np.zeros((n, 16), dtype=bool)
+        has_trans = np.zeros(n, dtype=bool)
+        mu = rgb.mean(axis=1, keepdims=True)
+        d = rgb - mu
+
+    # Principal axis via 4-step power iteration on 3x3 covariance
+    cov = np.einsum("npi,npj->nij", d, d)
+    axis = rgb.max(axis=1) - rgb.min(axis=1)
+    norm = np.linalg.norm(axis, axis=1, keepdims=True)
+    axis = np.where(norm > 1e-5, axis / np.maximum(norm, 1e-5), np.array([0.57735, 0.57735, 0.57735], dtype=np.float32))
+    for _ in range(4):
+        nxt = np.einsum("nij,nj->ni", cov, axis)
+        nn = np.linalg.norm(nxt, axis=1, keepdims=True)
+        axis = np.where(nn > 1e-5, nxt / np.maximum(nn, 1e-5), axis)
+
+    proj = np.einsum("npi,ni->np", d, axis)
+    if allow_punchthrough:
+        proj_max = np.where(trans, -1e9, proj)
+        proj_min = np.where(trans, 1e9, proj)
+        i_max = np.argmax(proj_max, axis=1)
+        i_min = np.argmin(proj_min, axis=1)
+    else:
+        i_max = np.argmax(proj, axis=1)
+        i_min = np.argmin(proj, axis=1)
+
+    ar = np.arange(n)
+    end0 = rgb_i[ar, i_max]  # (n, 3)
+    end1 = rgb_i[ar, i_min]  # (n, 3)
+
+    def _to565(c):
+        r5 = np.clip((c[:, 0] * 31 + 127) // 255, 0, 31)
+        g6 = np.clip((c[:, 1] * 63 + 127) // 255, 0, 63)
+        b5 = np.clip((c[:, 2] * 31 + 127) // 255, 0, 31)
+        return (r5 << 11) | (g6 << 5) | b5
+
+    c0 = _to565(end0)
+    c1 = _to565(end1)
+
+    # Order endpoints: opaque -> c0 >= c1 (4-color); punchthrough -> c0 <= c1 (3-color + transparent)
+    need_swap = np.where(has_trans, c0 > c1, c0 < c1)
+    c0_new = np.where(need_swap, c1, c0)
+    c1_new = np.where(need_swap, c0, c1)
+    c0, c1 = c0_new, c1_new
+
+    def _from565(c):
+        r = (((c >> 11) & 0x1F) * 255 + 15) // 31
+        g = (((c >> 5) & 0x3F) * 255 + 31) // 63
+        b = ((c & 0x1F) * 255 + 15) // 31
+        return np.stack([r, g, b], axis=-1)
+
+    p0 = _from565(c0)
+    p1 = _from565(c1)
+    gt = (~has_trans) & (c0 > c1) if allow_punchthrough else np.ones(n, dtype=bool)
+    p2 = np.where(gt[:, None], (2 * p0 + p1 + 1) // 3, (p0 + p1) // 2)
+    p3 = np.where(gt[:, None], (p0 + 2 * p1 + 1) // 3, p0)
+    pal = np.stack([p0, p1, p2, p3], axis=1)  # (n, 4, 3)
+
+    diff = rgb_i[:, :, None, :] - pal[:, None, :, :]
+    dist = (diff * diff).sum(axis=-1)  # (n, 16, 4)
+    if allow_punchthrough:
+        dist[has_trans, :, 3] = 1 << 30
+    idx = np.argmin(dist, axis=2).astype(np.uint32)
+    if allow_punchthrough:
+        idx[trans] = 3
+    idx[(~has_trans) & (c0 == c1)] = 0
+
+    shifts = np.arange(0, 32, 2, dtype=np.uint32)
+    bits = np.sum(idx << shifts[None, :], axis=1)
+
+    out = np.empty((n, 8), dtype=np.uint8)
+    out[:, 0] = (c0 & 0xFF).astype(np.uint8)
+    out[:, 1] = ((c0 >> 8) & 0xFF).astype(np.uint8)
+    out[:, 2] = (c1 & 0xFF).astype(np.uint8)
+    out[:, 3] = ((c1 >> 8) & 0xFF).astype(np.uint8)
+    out[:, 4] = (bits & 0xFF).astype(np.uint8)
+    out[:, 5] = ((bits >> 8) & 0xFF).astype(np.uint8)
+    out[:, 6] = ((bits >> 16) & 0xFF).astype(np.uint8)
+    out[:, 7] = ((bits >> 24) & 0xFF).astype(np.uint8)
+    return out.reshape(bh, bw, 8)
 
 
 def encode_png_for_texture2d(png_path: Path, orig_info: Texture2DInfo, stream_path: str, stream_offset: int) -> tuple[bytes, bytes]:
     np, Image = _need_imaging()
-    img = Image.open(png_path).convert("RGBA")
-    w, h = img.size
-    rgba_bottom_up = np.asarray(img, dtype=np.uint8)[::-1, :, :].reshape(h, w * 4)
-
+    raw_img = Image.open(png_path)
+    w, h = raw_img.size
+    fmt = orig_info.tex_format
+    out_fmt = fmt
     use_swizzle = orig_info.gobs_per_block > 0 or orig_info.is_preprocessed == 1
+
+    if fmt == 1:  # Alpha8
+        if raw_img.mode in ("RGBA", "LA"):
+            rgba_a = np.asarray(raw_img.convert("RGBA"), dtype=np.uint8)
+            if np.ptp(rgba_a[..., 3]) > 0 and np.ptp(rgba_a[..., :3]) == 0:
+                a_ch = rgba_a[..., 3]
+            else:
+                a_ch = np.asarray(raw_img.convert("L"), dtype=np.uint8)
+        else:
+            a_ch = np.asarray(raw_img.convert("L"), dtype=np.uint8)
+        lin = np.ascontiguousarray(a_ch[::-1, :])
+    elif fmt == 3:  # RGB24 (Switch 2 Ampere swizzle pads RGB24 to 4 bpp RGBX)
+        rgb = np.asarray(raw_img.convert("RGB"), dtype=np.uint8)[::-1, :, :]
+        if use_swizzle:
+            rgbx = np.concatenate([rgb, np.full((h, w, 1), 255, dtype=np.uint8)], axis=-1)
+            lin = np.ascontiguousarray(rgbx).reshape(h, w * 4)
+        else:
+            lin = np.ascontiguousarray(rgb).reshape(h, w * 3)
+    elif fmt == 4:  # RGBA32
+        rgba = np.asarray(raw_img.convert("RGBA"), dtype=np.uint8)
+        lin = np.ascontiguousarray(rgba[::-1, :, :]).reshape(h, w * 4)
+    elif fmt == 17:  # RGBAHalf
+        rgba = np.asarray(raw_img.convert("RGBA"), dtype=np.uint8)[::-1, :, :]
+        f16 = (rgba.astype(np.float32) / 255.0).astype("<f2")
+        lin = np.ascontiguousarray(f16).view(np.uint8).reshape(h, w * 8)
+    elif fmt == 62:  # RG16
+        rgba = np.asarray(raw_img.convert("RGBA"), dtype=np.uint8)[::-1, :, :2]
+        lin = np.ascontiguousarray(rgba).reshape(h, w * 2)
+    elif fmt == 63:  # R8
+        l_ch = np.asarray(raw_img.convert("L"), dtype=np.uint8)
+        lin = np.ascontiguousarray(l_ch[::-1, :])
+    elif fmt in (10, 28):  # DXT1 / DXT1Crunched -> DXT1 (10)
+        out_fmt = 10
+        rgba = np.asarray(raw_img.convert("RGBA"), dtype=np.uint8)[::-1, :, :]
+        pad, bw, bh = _pad_to_blocks(np, rgba, 4, 4)
+        blocks = pad.reshape(bh, 4, bw, 4, 4).transpose(0, 2, 1, 3, 4)
+        lin = _encode_bc1_blocks(np, blocks, allow_punchthrough=True).reshape(bh, bw * 8)
+    elif fmt in (12, 29):  # DXT5 / DXT5Crunched -> DXT5 (12)
+        out_fmt = 12
+        rgba = np.asarray(raw_img.convert("RGBA"), dtype=np.uint8)[::-1, :, :]
+        pad, bw, bh = _pad_to_blocks(np, rgba, 4, 4)
+        blocks = pad.reshape(bh, 4, bw, 4, 4).transpose(0, 2, 1, 3, 4)
+        a_blk = _encode_bc4_blocks(np, blocks[..., 3])
+        c_blk = _encode_bc1_blocks(np, blocks, allow_punchthrough=False)
+        lin = np.concatenate([a_blk, c_blk], axis=-1).reshape(bh, bw * 16)
+    elif fmt == 26:  # BC4 (single channel)
+        l_arr = np.asarray(raw_img.convert("L"), dtype=np.uint8)[::-1, :]
+        pad, bw, bh = _pad_to_blocks(np, l_arr, 4, 4)
+        blocks = pad.reshape(bh, 4, bw, 4).transpose(0, 2, 1, 3)
+        lin = _encode_bc4_blocks(np, blocks).reshape(bh, bw * 8)
+    elif fmt == 27:  # BC5 (two channels: R, G)
+        rgba = np.asarray(raw_img.convert("RGBA"), dtype=np.uint8)[::-1, :, :]
+        pad, bw, bh = _pad_to_blocks(np, rgba, 4, 4)
+        blocks = pad.reshape(bh, 4, bw, 4, 4).transpose(0, 2, 1, 3, 4)
+        r_blk = _encode_bc4_blocks(np, blocks[..., 0])
+        g_blk = _encode_bc4_blocks(np, blocks[..., 1])
+        lin = np.concatenate([r_blk, g_blk], axis=-1).reshape(bh, bw * 16)
+    elif fmt in _ASTC_BLOCK_DIMS:  # ASTC
+        bx, by = _ASTC_BLOCK_DIMS[fmt]
+        bw = max(1, (w + bx - 1) // bx)
+        bh = max(1, (h + by - 1) // by)
+        rgba_bu = np.ascontiguousarray(np.asarray(raw_img.convert("RGBA"), dtype=np.uint8)[::-1, :, :])
+        ctx = ASTCContext(ASTCConfig(ASTCProfile.LDR, bx, by))
+        comp = ctx.compress(ASTCImage(ASTCType.U8, w, h, data=rgba_bu.tobytes()), ASTCSwizzle.from_str("RGBA"))
+        lin = np.frombuffer(comp, dtype=np.uint8).reshape(bh, bw * 16)
+    else:
+        print(f"[warn] TextureFormat {fmt} ({orig_info.name}) has no native encoder; falling back to RGBA32")
+        out_fmt = 4
+        rgba = np.asarray(raw_img.convert("RGBA"), dtype=np.uint8)
+        lin = np.ascontiguousarray(rgba[::-1, :, :]).reshape(h, w * 4)
+
     if use_swizzle:
-        g = choose_gobs_per_block(h)
-        h_pad = _align(h, 8 * g)
-        wb_pad = _align(w * 4, 64)
+        rows, row_bytes = lin.shape
+        g = choose_gobs_per_block(rows)
+        h_pad = _align(rows, 8 * g)
+        wb_pad = _align(row_bytes, 64)
         padded = np.zeros((h_pad, wb_pad), dtype=np.uint8)
-        padded[:h, : w * 4] = rgba_bottom_up
+        padded[:rows, :row_bytes] = lin
         pixel_bytes = swizzle_ampere_2d(padded, g)
         new_blob = build_ampere_platform_blob(len(pixel_bytes), g)
         is_pre = 1
     else:
-        pixel_bytes = np.ascontiguousarray(rgba_bottom_up).tobytes()
+        pixel_bytes = np.ascontiguousarray(lin).tobytes()
         new_blob = b""
         is_pre = 0
 
     e = orig_info.endian
     prefix = bytearray(orig_info.raw[: orig_info.platform_blob_off])
     p = orig_info.body_start
-    struct.pack_into(e + "6I", prefix, p + 4, w, h, len(pixel_bytes), 0, 4, 1)
+    struct.pack_into(e + "6I", prefix, p + 4, w, h, len(pixel_bytes), 0, out_fmt, 1)
     prefix[p + 0x1D] = is_pre
 
     out = bytearray(prefix)
@@ -2146,7 +2401,6 @@ def _looks_like_serialized(head: bytes, size: int) -> bool:
 
 def _peek_bundle_info(path: Path, size: int) -> tuple[bool, list[tuple[int, str, int, int]]]:
     """Read bundle header & SerializedFile object table only; returns (has_targets, cabs)."""
-    lz4 = _need_lz4()
     cabs: list[tuple[int, str, int, int]] = []
     try:
         with path.open("rb") as fh:
@@ -2350,7 +2604,6 @@ def ensure_index(
     rescan: bool = False,
 ) -> sqlite3.Connection:
     """Incrementally sync raw_dir into index_path SQLite cache (fast stat-check when unchanged)."""
-    _need_lz4()
     t0 = time.time()
     raw_dir = raw_dir.resolve()
     if not raw_dir.is_dir():
@@ -3107,7 +3360,6 @@ def _plan_fingerprint(plan: dict) -> str:
 
 
 def cmd_import(args: argparse.Namespace) -> None:
-    _need_lz4()
     csv_files, tex_files, mesh_files, mat_files = _expand_inputs(args.input)
     if not csv_files and not tex_files and not mesh_files and not mat_files:
         sys.exit("error: no valid overrides found in -i/--input (.csv, .png, .glb, .mat.json)")
