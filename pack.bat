@@ -14,7 +14,7 @@ echo ==================================================
 echo   Usage: pack.bat [--rebuild-fonts] [--clean]
 echo ==================================================
 
-python -c "import lz4, numpy, scipy, PIL, fontTools, texture2ddecoder, astc-encoder-py" >nul 2>&1
+python -c "import lz4, numpy, scipy, PIL, fontTools, texture2ddecoder, astc_encoder" >nul 2>&1
 if errorlevel 1 (
     echo Installing required Python packages...
     python -m pip install lz4 numpy scipy Pillow fontTools texture2ddecoder astc-encoder-py
@@ -33,7 +33,7 @@ if not exist "data" mkdir "data"
 if not exist "data\text.csv" (
     echo.
     echo data\text.csv not found. Extracting text from raw\...
-    python tools\sp_tool.py export --raw raw --index build\index.sqlite --type text -o data\text.csv --qtable SelfCallName,CorpAdventure,CorpLiveCostume,LiveStage,LiveSetlist,Music,CorpFundingCommand,CorpSponsorPertner,TutorialFlag
+    python tools\sp_tool.py export --raw raw --index build\index.sqlite --type text -o data\text.csv --qtable SelfCallName,CorpAdventure,CorpLiveCostume,LiveStage,Music,CorpFundingCommand,CorpSponsorPertner
     if errorlevel 1 goto :fail
     echo.
     echo ==================================================
@@ -72,7 +72,7 @@ xcopy /e /i /y /q "build\fonts\romfs" "build\romfs" >nul
 if errorlevel 1 goto :fail
 
 echo Importing from data\ into build\romfs...
-python tools\sp_tool.py import --raw raw --index build\index.sqlite -i data -o build --cache build\build_cache.json --no-pronoun-system
+python tools\sp_tool.py import --raw raw --index build\index.sqlite -i data -o build --cache build\build_cache.json --not-check-pronoun
 if errorlevel 1 goto :fail
 
 echo.

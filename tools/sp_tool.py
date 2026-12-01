@@ -3323,7 +3323,7 @@ def cmd_import(args: argparse.Namespace) -> None:
         json.loads(args.cache.read_text("utf-8")) if (args.cache and args.cache.is_file()) else {}
     )
     modes = {"both": ("data", "file"), "data": ("data",), "file": ("file",), "none": ()}[args.match_crc]
-    ignore_tokens = ("$[僕]",) if args.no_pronoun_system else ()
+    ignore_tokens = ("$[僕]",) if args.not_check_pronoun else ()
 
     print(f"[import] inputs: {len(csv_files)} csv, {len(tex_files)} png, {len(mesh_files)} glb, {len(mat_files)} mat")
     plans = _collect_overrides(db, csv_files, tex_files, mesh_files, mat_files, ignore_tokens)
@@ -3472,7 +3472,7 @@ def main() -> None:
     b.add_argument("--cache", type=Path, default=None, help="Optional JSON build cache path for incremental rebuilds")
     b.add_argument("-o", "--output", type=Path, required=True, help="Output LayeredFS directory")
     b.add_argument("--match-crc", choices=["both", "data", "file", "none"], default="both")
-    b.add_argument("--no-pronoun-system", action="store_true")
+    b.add_argument("--not-check-pronoun", action="store_true")
     b.add_argument("--force", action="store_true")
     b.add_argument("--workers", type=int, default=os.cpu_count() or 4)
     b.add_argument("--rescan", action="store_true", help="Force full rescan of --raw into --index")
