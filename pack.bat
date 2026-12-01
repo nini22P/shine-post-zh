@@ -3,17 +3,15 @@ setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
 set "REBUILD_FONTS=0"
-set "RESCAN=0"
 set "CLEAN=0"
 
 for %%A in (%*) do (
     if /i "%%~A"=="--rebuild-fonts" set "REBUILD_FONTS=1"
-    if /i "%%~A"=="--rescan"        set "RESCAN=1"
     if /i "%%~A"=="--clean"         set "CLEAN=1"
 )
 
 echo ==================================================
-echo   Usage: pack.bat [--rescan] [--rebuild-fonts] [--clean]
+echo   Usage: pack.bat [--rebuild-fonts] [--clean]
 echo ==================================================
 
 python -c "import lz4, numpy, scipy, PIL, fonttools" >nul 2>&1
@@ -32,25 +30,10 @@ if not exist "raw\romfs" (
 if not exist "build" mkdir "build"
 if not exist "data" mkdir "data"
 
-if "%RESCAN%"=="1" (
-    echo.
-    echo Rescanning raw\ into build\index.sqlite...
-    python tools\sp_tool.py scan --raw raw -o build\index.sqlite --rescan
-    if errorlevel 1 goto :fail
-) else if not exist "build\index.sqlite" (
-    echo.
-    echo Creating index: build\index.sqlite...
-    python tools\sp_tool.py scan --raw raw -o build\index.sqlite
-    if errorlevel 1 goto :fail
-) else (
-    echo.
-    echo Reusing existing index: build\index.sqlite
-)
-
 if not exist "data\text.csv" (
     echo.
     echo data\text.csv not found. Extracting text from raw\...
-    python tools\sp_tool.py export-text --raw raw --index build\index.sqlite -o data\text.csv --qtable SelfCallName,CorpAdventure,CorpLiveCostume,LiveStage,LiveSetlist,Music,CorpFundingCommand,CorpSponsorPertner,TutorialFlag
+    python tools\sp_tool.py export --raw raw --index build\index.sqlite --type text -o data\text.csv --qtable SelfCallName,CorpAdventure,CorpLiveCostume,LiveStage,LiveSetlist,Music,CorpFundingCommand,CorpSponsorPertner,TutorialFlag
     if errorlevel 1 goto :fail
     echo.
     echo ==================================================
@@ -88,12 +71,8 @@ echo Syncing cached fonts into build\romfs...
 xcopy /e /i /y /q "build\fonts\romfs" "build\romfs" >nul
 if errorlevel 1 goto :fail
 
-echo Building patched bundles into build\romfs...
-set "BUILD_ARGS=--raw raw --index build\index.sqlite --text data\text.csv -o build --cache build\build_cache.json --no-pronoun-system"
-if exist "data\textures" set "BUILD_ARGS=!BUILD_ARGS! --tex data\textures"
-if exist "data\bin"      set "BUILD_ARGS=!BUILD_ARGS! --bin data\bin"
-
-python tools\sp_tool.py build !BUILD_ARGS!
+echo Importing overrides from data\ into build\romfs...
+python tools\sp_tool.py import --raw raw --index build\index.sqlite -i data -o build --cache build\build_cache.json --no-pronoun-system
 if errorlevel 1 goto :fail
 
 echo.
