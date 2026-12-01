@@ -2498,7 +2498,15 @@ def _scan_one_file(args: tuple[str, str, int, float, str]) -> tuple[str, str, in
                     elif cid == CLASS_TEXTURE2D:
                         ti = Texture2DInfo(sf.raw(i), sf.endian)
                         extra = f"{ti.width}x{ti.height}:fmt{ti.tex_format}:g{ti.gobs_per_block}"
-                        assets.append((ni, obj["path_id"], cid, extra, ti.name, cmap.get(obj["path_id"], ""), ti.complete_size, ""))
+                        tcrc = zlib.crc32(struct.pack("<3I", ti.width, ti.height, ti.tex_format))
+                        if ti.image_data:
+                            tcrc = zlib.crc32(ti.image_data, tcrc)
+                        elif ti.stream_path:
+                            rn = ti.stream_path.rsplit("/", 1)[-1].encode("utf-8")
+                            rd = next((rpl for rpl, rnd in zip(b.payloads, b.nodes) if rnd[3].endswith(rn)), None)
+                            if rd is not None:
+                                tcrc = zlib.crc32(rd[ti.stream_offset : ti.stream_offset + ti.stream_size], tcrc)
+                        assets.append((ni, obj["path_id"], cid, extra, ti.name, cmap.get(obj["path_id"], ""), ti.complete_size, f"{tcrc & 0xFFFFFFFF:08x}"))
                     elif cid == CLASS_MESH:
                         mraw = sf.raw(i)
                         mnlen = struct.unpack_from(sf.endian + "I", mraw, 0)[0]
@@ -2506,12 +2514,14 @@ def _scan_one_file(args: tuple[str, str, int, float, str]) -> tuple[str, str, in
                         mp = _align(4 + mnlen, 4)
                         msub = struct.unpack_from(sf.endian + "I", mraw, mp)[0]
                         mextra = f"sub{msub}:{'resS' if b'.resS' in mraw[-256:] else 'inline'}"
-                        assets.append((ni, obj["path_id"], cid, mextra, mname, cmap.get(obj["path_id"], ""), obj["size"], ""))
+                        mcrc = f"{zlib.crc32(mraw) & 0xFFFFFFFF:08x}"
+                        assets.append((ni, obj["path_id"], cid, mextra, mname, cmap.get(obj["path_id"], ""), obj["size"], mcrc))
                     elif cid == CLASS_MATERIAL:
                         mat_raw = sf.raw(i)
                         mnlen = struct.unpack_from(sf.endian + "I", mat_raw, 0)[0]
                         mname = mat_raw[4 : 4 + mnlen].decode("utf-8", "replace")
-                        assets.append((ni, obj["path_id"], cid, "mat", mname, cmap.get(obj["path_id"], ""), obj["size"], ""))
+                        acrc = f"{zlib.crc32(mat_raw) & 0xFFFFFFFF:08x}"
+                        assets.append((ni, obj["path_id"], cid, "mat", mname, cmap.get(obj["path_id"], ""), obj["size"], acrc))
                     elif cid == CLASS_MONOBEHAVIOUR:
                         scr = _looks_like_script_monobehaviour(sf.raw(i), sf.endian)
                         if scr is not None:
@@ -2535,11 +2545,21 @@ def _scan_one_file(args: tuple[str, str, int, float, str]) -> tuple[str, str, in
                     elif cid == CLASS_TEXTURE2D:
                         ti = Texture2DInfo(raw, sf.endian)
                         extra = f"{ti.width}x{ti.height}:fmt{ti.tex_format}:g{ti.gobs_per_block}"
-                        assets.append((0, obj["path_id"], cid, extra, ti.name, "", ti.complete_size, ""))
+                        tcrc = zlib.crc32(struct.pack("<3I", ti.width, ti.height, ti.tex_format))
+                        if ti.image_data:
+                            tcrc = zlib.crc32(ti.image_data, tcrc)
+                        elif ti.stream_path:
+                            rp = p.parent / Path(ti.stream_path).name
+                            if rp.is_file():
+                                with rp.open("rb") as rfh:
+                                    rfh.seek(ti.stream_offset)
+                                    tcrc = zlib.crc32(rfh.read(ti.stream_size), tcrc)
+                        assets.append((0, obj["path_id"], cid, extra, ti.name, "", ti.complete_size, f"{tcrc & 0xFFFFFFFF:08x}"))
                     elif cid == CLASS_MATERIAL:
                         mnlen = struct.unpack_from(sf.endian + "I", raw, 0)[0]
                         mname = raw[4 : 4 + mnlen].decode("utf-8", "replace")
-                        assets.append((0, obj["path_id"], cid, "mat", mname, "", obj["size"], ""))
+                        acrc = f"{zlib.crc32(raw) & 0xFFFFFFFF:08x}"
+                        assets.append((0, obj["path_id"], cid, "mat", mname, "", obj["size"], acrc))
     except Exception:
         pass
     return rel, kind, size, mtime, assets, cabs
@@ -2609,6 +2629,14 @@ def ensure_index(
     if not raw_dir.is_dir():
         sys.exit(f"error: --raw directory not found: {raw_dir}")
     db = _open_db(index_path, create=True)
+    if not rescan:
+        missing_crc = db.execute(
+            "SELECT 1 FROM assets WHERE class_id IN (?, ?, ?) AND sha1 = '' LIMIT 1",
+            (CLASS_TEXTURE2D, CLASS_MESH, CLASS_MATERIAL),
+        ).fetchone() is not None
+        if missing_crc:
+            print("[index] upgrading index to populate asset content CRC-32...")
+            rescan = True
     existing = {r[0]: (r[1], r[2], r[3]) for r in db.execute("SELECT rel_path, id, size, mtime FROM bundles")}
 
     jobs: list[tuple[str, str, int, float, str]] = []
@@ -2899,18 +2927,12 @@ def _safe_filename(s: str) -> str:
     return re.sub(r'[<>:"/\\|?*]+', "_", s).strip(" .") or "_unnamed"
 
 
-def _asset_catalog_stem(rel: str, name: str, a_addr: str, b_addr: str) -> str:
-    prefix = a_addr or (b_addr.split("|", 1)[0] if b_addr else "")
-    sname = _safe_filename(name)
-    if not prefix or prefix == name:
-        return sname
-    return f"{_safe_filename(prefix)}@{sname}"
 
 
 def _do_export_tex(db: sqlite3.Connection, args: argparse.Namespace, out_dir: Path) -> None:
     _need_imaging()
     q = (
-        "SELECT b.rel_path, b.kind, a.node_idx, a.path_id, a.name, a.subtype, a.address, b.address "
+        "SELECT b.rel_path, b.kind, a.node_idx, a.path_id, a.name, a.sha1 "
         "FROM assets a JOIN bundles b ON a.bundle_id=b.id WHERE a.class_id=?"
     )
     params: list = [CLASS_TEXTURE2D]
@@ -2918,30 +2940,21 @@ def _do_export_tex(db: sqlite3.Connection, args: argparse.Namespace, out_dir: Pa
         q += " AND (a.name LIKE ? OR a.address LIKE ? OR b.address LIKE ?)"
         pat = f"%{args.filter}%"
         params.extend([pat, pat, pat])
-    rows = db.execute(q + " ORDER BY a.name, b.rel_path", params).fetchall()
+    rows = db.execute(q + " ORDER BY a.name, a.sha1, b.rel_path", params).fetchall()
 
-    # Deduplicate shared copies with identical (name, path_id)
+    # Deduplicate identical copies sharing (safe_name, content_crc)
     unique_rows = []
-    seen_np: set[tuple[str, int]] = set()
+    seen_nc: set[tuple[str, str]] = set()
     for r in rows:
-        key = (r[4], r[3])
-        if key not in seen_np:
-            seen_np.add(key)
+        key = (_safe_filename(r[4]).lower(), r[5].lower())
+        if key not in seen_nc:
+            seen_nc.add(key)
             unique_rows.append(r)
-
-    # Check global stem uniqueness across all Texture2D rows in the index
-    stem_pids: dict[str, set[int]] = collections.defaultdict(set)
-    for rel_i, name_i, pid_i, a_i, b_i in db.execute(
-        "SELECT b.rel_path, a.name, a.path_id, a.address, b.address "
-        "FROM assets a JOIN bundles b ON a.bundle_id=b.id WHERE a.class_id=?",
-        (CLASS_TEXTURE2D,),
-    ):
-        stem_pids[_asset_catalog_stem(rel_i, name_i, a_i, b_i).lower()].add(pid_i)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     cache: dict = {}
     ok = skipped = 0
-    for rel, kind, ni, pid, name, _, a_addr, b_addr in unique_rows:
+    for rel, kind, ni, pid, name, crc8 in unique_rows:
         raw_obj, endian = _read_asset_raw(args.raw, rel, kind, ni, pid, cache)
         ti = Texture2DInfo(raw_obj, endian)
         if ti.width == 0 or ti.height == 0:
@@ -2973,11 +2986,7 @@ def _do_export_tex(db: sqlite3.Connection, args: argparse.Namespace, out_dir: Pa
             skipped += 1
             continue
 
-        base_stem = _asset_catalog_stem(rel, name, a_addr, b_addr)
-        if len(stem_pids[base_stem.lower()]) > 1:
-            out_png = out_dir / f"{base_stem}#{pid}.png"
-        else:
-            out_png = out_dir / f"{base_stem}.png"
+        out_png = out_dir / f"{_safe_filename(name)}#{crc8}.png"
         img.save(out_png)
         ok += 1
         print(f"  exported {out_png.name} ({ti.width}x{ti.height}, fmt={ti.tex_format}, gobs={ti.gobs_per_block})")
@@ -2993,7 +3002,7 @@ def _do_export_mesh(db: sqlite3.Connection, args: argparse.Namespace, out_dir: P
     import io
     _need_imaging()
     q = (
-        "SELECT b.rel_path, b.kind, a.node_idx, a.path_id, a.name, a.subtype, a.address, b.address "
+        "SELECT b.rel_path, b.kind, a.node_idx, a.path_id, a.name, a.sha1 "
         "FROM assets a JOIN bundles b ON a.bundle_id=b.id WHERE a.class_id=?"
     )
     params: list = [CLASS_MESH]
@@ -3001,22 +3010,21 @@ def _do_export_mesh(db: sqlite3.Connection, args: argparse.Namespace, out_dir: P
         q += " AND (a.name LIKE ? OR a.address LIKE ? OR b.address LIKE ?)"
         pat = f"%{args.filter}%"
         params.extend([pat, pat, pat])
-    rows = db.execute(q + " ORDER BY a.name, b.rel_path", params).fetchall()
+    rows = db.execute(q + " ORDER BY a.name, a.sha1, b.rel_path", params).fetchall()
 
-    # Global stem uniqueness across all Mesh rows
-    stem_pids: dict[str, set[int]] = collections.defaultdict(set)
-    for rel_i, name_i, pid_i, a_i, b_i in db.execute(
-        "SELECT b.rel_path, a.name, a.path_id, a.address, b.address "
-        "FROM assets a JOIN bundles b ON a.bundle_id=b.id WHERE a.class_id=?",
-        (CLASS_MESH,),
-    ):
-        stem_pids[_asset_catalog_stem(rel_i, name_i, a_i, b_i).lower()].add(pid_i)
+    unique_rows = []
+    seen_nc: set[tuple[str, str]] = set()
+    for r in rows:
+        key = (_safe_filename(r[4]).lower(), r[5].lower())
+        if key not in seen_nc:
+            seen_nc.add(key)
+            unique_rows.append(r)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     cache: dict = {}
     ext_cache: dict = {}
     ok = skipped = 0
-    for rel, kind, ni, pid, name, _, a_addr, b_addr in rows:
+    for rel, kind, ni, pid, name, crc8 in unique_rows:
         raw_obj, endian = _read_asset_raw(args.raw, rel, kind, ni, pid, cache)
         mi = MeshInfo(raw_obj, endian)
         if mi.vertex_count == 0 or mi.mesh_compression != 0:
@@ -3077,8 +3085,7 @@ def _do_export_mesh(db: sqlite3.Connection, args: argparse.Namespace, out_dir: P
                         (tex_dir / f"{_safe_filename(tname)}.png").write_bytes(png_bytes)
             mat_textures.append((mname, png_bytes))
 
-        base_stem = _asset_catalog_stem(rel, name, a_addr, b_addr)
-        out_glb = out_dir / (f"{base_stem}#{pid}.glb" if len(stem_pids[base_stem.lower()]) > 1 else f"{base_stem}.glb")
+        out_glb = out_dir / f"{_safe_filename(name)}#{crc8}.glb"
         try:
             export_mesh_to_glb(mi, ress_bytes, out_glb, bones_tids, go_names, transforms, mat_textures)
             ok += 1
@@ -3094,7 +3101,7 @@ def _do_export_mesh(db: sqlite3.Connection, args: argparse.Namespace, out_dir: P
 # =============================================================================
 def _do_export_mat(db: sqlite3.Connection, args: argparse.Namespace, out_dir: Path) -> None:
     q = (
-        "SELECT b.rel_path, b.kind, a.node_idx, a.path_id, a.name, a.subtype, a.address, b.address "
+        "SELECT b.rel_path, b.kind, a.node_idx, a.path_id, a.name, a.sha1 "
         "FROM assets a JOIN bundles b ON a.bundle_id=b.id WHERE a.class_id=?"
     )
     params: list = [CLASS_MATERIAL]
@@ -3102,21 +3109,20 @@ def _do_export_mat(db: sqlite3.Connection, args: argparse.Namespace, out_dir: Pa
         q += " AND (a.name LIKE ? OR a.address LIKE ? OR b.address LIKE ?)"
         pat = f"%{args.filter}%"
         params.extend([pat, pat, pat])
-    rows = db.execute(q + " ORDER BY a.name, b.rel_path", params).fetchall()
+    rows = db.execute(q + " ORDER BY a.name, a.sha1, b.rel_path", params).fetchall()
 
-    # Global stem uniqueness across all Material rows
-    stem_pids: dict[str, set[int]] = collections.defaultdict(set)
-    for rel_i, name_i, pid_i, a_i, b_i in db.execute(
-        "SELECT b.rel_path, a.name, a.path_id, a.address, b.address "
-        "FROM assets a JOIN bundles b ON a.bundle_id=b.id WHERE a.class_id=?",
-        (CLASS_MATERIAL,),
-    ):
-        stem_pids[_asset_catalog_stem(rel_i, name_i, a_i, b_i).lower()].add(pid_i)
+    unique_rows = []
+    seen_nc: set[tuple[str, str]] = set()
+    for r in rows:
+        key = (_safe_filename(r[4]).lower(), r[5].lower())
+        if key not in seen_nc:
+            seen_nc.add(key)
+            unique_rows.append(r)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     cache: dict = {}
     ok = 0
-    for rel, kind, ni, pid, name, _, a_addr, b_addr in rows:
+    for rel, kind, ni, pid, name, crc8 in unique_rows:
         raw_obj, endian = _read_asset_raw(args.raw, rel, kind, ni, pid, cache)
         mi = MaterialInfo(raw_obj, endian)
         # Resolve local Texture2D names for readability
@@ -3126,10 +3132,10 @@ def _do_export_mat(db: sqlite3.Connection, args: argparse.Namespace, out_dir: Pa
         for i, o in enumerate(cur_sf.objects):
             if o["class_id"] == CLASS_TEXTURE2D:
                 t_raw = cur_sf.raw(i)
-                tn = struct.unpack_from(cur_sf.endian + "I", t_raw, 0)[0]
-                tex_names[o["path_id"]] = t_raw[4 : 4 + tn].decode("utf-8", "replace")
-        base_stem = _asset_catalog_stem(rel, name, a_addr, b_addr)
-        out_json = out_dir / (f"{base_stem}#{pid}.mat.json" if len(stem_pids[base_stem.lower()]) > 1 else f"{base_stem}.mat.json")
+                if len(t_raw) >= 4:
+                    tn = struct.unpack_from(cur_sf.endian + "I", t_raw, 0)[0]
+                    tex_names[o["path_id"]] = t_raw[4 : 4 + tn].decode("utf-8", "replace")
+        out_json = out_dir / f"{_safe_filename(name)}#{crc8}.mat.json"
         out_json.write_text(json.dumps(mi.to_dict(tex_names), indent=2, ensure_ascii=False), encoding="utf-8")
         ok += 1
         print(f"  exported {out_json.name} (colors={len(mi.colors)}, floats={len(mi.floats)}, tex={len(mi.texenvs)})")
@@ -3202,51 +3208,28 @@ def _expand_inputs(inputs: list[str]) -> tuple[list[Path], list[Path], list[Path
     return dedup(csv_files), dedup(tex_files), dedup(mesh_files), dedup(mat_files)
 
 
-def _build_asset_lookup(db: sqlite3.Connection, class_id: int) -> tuple[dict[str, list[tuple[str, int, str]]], dict[tuple[str, int], list[tuple[str, int, str]]], dict[str, list[tuple[str, int, str]]]]:
-    """Build O(1) lookup tables for <catalog>_<name>, (<catalog>_<name>, pid) / (name, pid), and <name>."""
-    by_cat_stem: dict[str, list[tuple[str, int, str]]] = collections.defaultdict(list)
-    by_exact_pid: dict[tuple[str, int], list[tuple[str, int, str]]] = collections.defaultdict(list)
-    by_name: dict[str, list[tuple[str, int, str]]] = collections.defaultdict(list)
-    for rel, pid, sub, name, a_addr, b_addr in db.execute(
-        "SELECT b.rel_path, a.path_id, a.subtype, a.name, a.address, b.address "
+def _build_asset_lookup(db: sqlite3.Connection, class_id: int) -> dict[tuple[str, str], list[tuple[str, int]]]:
+    """Build O(1) lookup table for (<name>, <crc8>)."""
+    by_name_crc: dict[tuple[str, str], list[tuple[str, int]]] = collections.defaultdict(list)
+    for rel, pid, name, crc8 in db.execute(
+        "SELECT b.rel_path, a.path_id, a.name, a.sha1 "
         "FROM assets a JOIN bundles b ON a.bundle_id=b.id WHERE a.class_id=?",
         (class_id,),
     ):
-        item = (rel, pid, sub)
-        cstem = _asset_catalog_stem(rel, name, a_addr, b_addr).lower()
-        by_cat_stem[cstem].append(item)
-        by_exact_pid[(cstem, pid)].append(item)
-        by_exact_pid[(_safe_filename(name).lower(), pid)].append(item)
-        by_name[_safe_filename(name).lower()].append(item)
-    return by_cat_stem, by_exact_pid, by_name
+        by_name_crc[(_safe_filename(name).lower(), crc8.lower())].append((rel, pid))
+    return by_name_crc
 
 
 def _match_asset_rows(
-    lookup: tuple[dict[str, list[tuple[str, int, str]]], dict[tuple[str, int], list[tuple[str, int, str]]], dict[str, list[tuple[str, int, str]]]],
+    lookup: dict[tuple[str, str], list[tuple[str, int]]],
     path: Path,
-) -> tuple[list[tuple[str, int, str]], bool]:
-    """Match <catalog>@<name>#<PathID>, <name>#<PathID>, <catalog>@<name>, or <name>."""
-    by_cat_stem, by_exact_pid, by_name = lookup
+) -> list[tuple[str, int]]:
+    """Strictly match <name>#<8-hex-crc>."""
     stem = path.name[:-9] if path.name.lower().endswith(".mat.json") else path.stem
-    stem_l = stem.lower()
-
-    # 1. Exact <stem>#<PathID>
-    m_pid = re.fullmatch(r"(.+)#(-?\d+)", stem)
-    if m_pid:
-        hits = by_exact_pid.get((m_pid.group(1).lower(), int(m_pid.group(2))))
-        if hits:
-            return hits, True
-
-    # 2. Exact <catalog>@<name>
-    hits = by_cat_stem.get(stem_l)
-    if hits:
-        return hits, True
-
-    # 3. Fallback <name>
-    hits = by_name.get(stem_l)
-    if hits:
-        return hits, False
-    return [], False
+    m_crc = re.fullmatch(r"(.+)#([0-9a-fA-F]{8})", stem)
+    if not m_crc:
+        return []
+    return lookup.get((m_crc.group(1).lower(), m_crc.group(2).lower()), [])
 
 
 def _collect_overrides(
@@ -3291,53 +3274,24 @@ def _collect_overrides(
                 t_entry = p["text"].setdefault(pid, (handler, asset, {}))
                 t_entry[2][eid] = tr
 
-    tex_lookup = _build_asset_lookup(db, CLASS_TEXTURE2D) if tex_files else None
-    for png in tex_files:
-        assert tex_lookup is not None
-        matches, is_exact = _match_asset_rows(tex_lookup, png)
-        if not matches:
-            print(f"  WARN: texture not found in index (skipped): {png}")
+    for kind_key, cid, files in (
+        ("tex", CLASS_TEXTURE2D, tex_files),
+        ("mesh", CLASS_MESH, mesh_files),
+        ("mat", CLASS_MATERIAL, mat_files),
+    ):
+        if not files:
             continue
-        if not is_exact:
-            uniq_subs = {m[2] for m in matches}
-            if len(uniq_subs) > 1:
-                print(f"  WARN: {png.name} matched {len(matches)} textures with different sizes/formats {sorted(uniq_subs)}; use <Name>#<PathID>.png to target one")
-        for rel, pid, _ in matches:
-            prev = ensure(rel)["tex"].get(pid)
-            if prev is not None and prev != png:
-                sys.exit(f"error: duplicate texture override for {rel}#{pid}: {prev} vs {png}")
-            ensure(rel)["tex"][pid] = png
-
-    mesh_lookup = _build_asset_lookup(db, CLASS_MESH) if mesh_files else None
-    for glb in mesh_files:
-        assert mesh_lookup is not None
-        matches, is_exact = _match_asset_rows(mesh_lookup, glb)
-        if not matches:
-            print(f"  WARN: mesh not found in index (skipped): {glb}")
-            continue
-        if not is_exact and len({m[1] for m in matches}) > 1:
-            print(f"  WARN: {glb.name} matched {len(matches)} meshes with different PathIDs (skipped; use <catalog>@<name>[#<PathID>].glb)")
-            continue
-        for rel, pid, _ in matches:
-            prev = ensure(rel)["mesh"].get(pid)
-            if prev is not None and prev != glb:
-                sys.exit(f"error: duplicate mesh override for {rel}#{pid}: {prev} vs {glb}")
-            ensure(rel)["mesh"][pid] = glb
-
-    mat_lookup = _build_asset_lookup(db, CLASS_MATERIAL) if mat_files else None
-    for mf in mat_files:
-        assert mat_lookup is not None
-        matches, is_exact = _match_asset_rows(mat_lookup, mf)
-        if not matches:
-            print(f"  WARN: material not found in index (skipped): {mf}")
-            continue
-        if not is_exact and len({m[1] for m in matches}) > 1:
-            print(f"  WARN: {mf.name} matched {len(matches)} materials with different PathIDs (use <catalog>@<name>[#<PathID>].mat.json to target one)")
-        for rel, pid, _ in matches:
-            prev = ensure(rel)["mat"].get(pid)
-            if prev is not None and prev != mf:
-                sys.exit(f"error: duplicate material override for {rel}#{pid}: {prev} vs {mf}")
-            ensure(rel)["mat"][pid] = mf
+        lookup = _build_asset_lookup(db, cid)
+        for fp in files:
+            matches = _match_asset_rows(lookup, fp)
+            if not matches:
+                print(f"  WARN: {kind_key} not found or invalid name (expected <name>#<crc8>, skipped): {fp}")
+                continue
+            for rel, pid in matches:
+                prev = ensure(rel)[kind_key].get(pid)
+                if prev is not None and prev != fp:
+                    sys.exit(f"error: duplicate {kind_key} override for {rel}#{pid}: {prev} vs {fp}")
+                ensure(rel)[kind_key][pid] = fp
     return plans
 
 
