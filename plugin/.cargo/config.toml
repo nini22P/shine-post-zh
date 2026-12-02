@@ -1,0 +1,15 @@
+[build]
+target = "aarch64-unknown-none"
+
+[target.aarch64-unknown-none]
+linker = "./target/nso-linker.exe"
+rustflags = [
+    "-C", "linker-flavor=ld.lld",
+    "-C", "relocation-model=pic",
+    "-C", "target-feature=+neon",
+    "-C", "link-arg=-shared",
+    "-C", "link-arg=-Bsymbolic",
+    "-C", "link-arg=--no-undefined-version",
+    "-C", "link-arg=--gc-sections",
+    "-C", "link-arg=-Tlinker.ld",
+]

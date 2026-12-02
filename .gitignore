@@ -1,10 +1,6 @@
 # Game dump & build artifacts (never commit)
 raw/
-work/
-out/
 build/
-dist/
-tables/
 fonts/
 data/
 
@@ -22,3 +18,5 @@ Thumbs.db
 *.tmp
 .vscode/
 .idea/
+
+Il2CppDump/
