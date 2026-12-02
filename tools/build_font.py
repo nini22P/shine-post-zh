@@ -135,7 +135,7 @@ def deswizzle_ampere_alpha8(data: bytes, w: int, h: int, gobs_per_block: int = 1
 def load_charset(charset_path: pathlib.Path | None) -> list[int]:
     """Load unique codepoints from a charset file, or fall back to built-in GB2312 + Kana + ASCII."""
     if charset_path is not None and charset_path.is_file():
-        text = charset_path.read_text("utf-8-sig")
+        text = charset_path.read_text("utf-8")
         return sorted({ord(c) for c in text if ord(c) >= 0x20 and c not in "\r\n"})
     return build_charset()
 

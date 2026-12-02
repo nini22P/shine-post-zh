@@ -2288,12 +2288,12 @@ def mesg_patch(name: str, data: bytes, edits: dict[str, str], ignore_tokens: tup
 
 
 def json_extract(data: bytes) -> list[tuple[str, str, str]]:
-    items = json.loads(data.decode("utf-8-sig"))
+    items = json.loads(data.decode("utf-8"))
     return [(str(it["MsgIdName"]), "text", str(it["Message"])) for it in items]
 
 
 def json_patch(data: bytes, edits: dict[str, str]) -> tuple[bytes, int]:
-    items = json.loads(data.decode("utf-8-sig"))
+    items = json.loads(data.decode("utf-8"))
     applied = 0
     for it in items:
         tr = edits.get(str(it["MsgIdName"]))
@@ -2940,7 +2940,7 @@ def _do_export_text(db: sqlite3.Connection, args: argparse.Namespace, out_csv: P
 
     old_tr: dict[tuple[str, str, str], tuple[str, str]] = {}
     if out_csv.is_file() and not args.fresh:
-        with out_csv.open("r", encoding="utf-8-sig", newline="") as fh:
+        with out_csv.open("r", encoding="utf-8", newline="") as fh:
             for r in csv.DictReader(fh):
                 prev_tr = r.get("translation") if "translation" in r else r.get("tr", "")
                 if prev_tr or r.get("notes"):
@@ -3016,7 +3016,7 @@ def _do_export_text(db: sqlite3.Connection, args: argparse.Namespace, out_csv: P
             )
 
     out_csv.parent.mkdir(parents=True, exist_ok=True)
-    with out_csv.open("w", encoding="utf-8-sig", newline="") as fh:
+    with out_csv.open("w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=["handler", "asset", "entry_id", "kind", "speaker", "text", "translation", "notes"])
         w.writeheader()
         w.writerows(csv_rows)
@@ -3470,7 +3470,7 @@ def _collect_overrides(
             text_targets[(sub, name)].append((rel, pid))
 
     for csv_path in csv_files:
-        with csv_path.open("r", encoding="utf-8-sig", newline="") as fh:
+        with csv_path.open("r", encoding="utf-8", newline="") as fh:
             rows = list(csv.DictReader(fh))
         _check_csv_rows(rows, ignore_tokens)
         for r in rows:
@@ -3578,7 +3578,7 @@ def _build_one_target(
             cid = obj["class_id"]
             if cid == CLASS_MATERIAL and pid in plan["mat"]:
                 mat_info = MaterialInfo(sf.raw(idx), sf.endian)
-                mat_json = json.loads(plan["mat"][pid].read_text("utf-8-sig"))
+                mat_json = json.loads(plan["mat"][pid].read_text("utf-8"))
                 new_mat = mat_info.patch_from_dict(mat_json)
                 if new_mat != sf.raw(idx):
                     repl[ni][idx] = new_mat
