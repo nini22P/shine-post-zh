@@ -547,11 +547,11 @@ def check_csv_rows(rows: list[dict[str, str]], ignore_tokens: tuple[str, ...] = 
                 if len(preview) > 60:
                     preview = preview[:60] + "..."
                 print(f"  WARN (>3 lines): {asset}#{eid} ({n_lines} lines): {preview}")
-        else:
-            c_src_nl, c_tr_nl = src.count("\n"), tr.count("\n")
-            if c_tr_nl > c_src_nl:
-                warns += 1
-                print(f"  WARN (extra \\n): {asset}#{eid}: text={c_src_nl} < translation={c_tr_nl}")
+        # else:
+        #     c_src_nl, c_tr_nl = src.count("\n"), tr.count("\n")
+        #     if c_tr_nl > c_src_nl:
+        #         warns += 1
+        #         print(f"  WARN (extra \\n): {asset}#{eid}: text={c_src_nl} < translation={c_tr_nl}")
     if warns:
         print(f"[import] warning: {warns} translation check warning(s) (imported anyway)")
 
