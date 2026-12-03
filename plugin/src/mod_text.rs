@@ -42,31 +42,34 @@ impl TextOverrides {
     }
 
     pub fn scan_dir(&mut self, dir: &str) {
-        let mut entries = fs::list_dir(dir);
-        entries.sort_by(|a, b| a.0.cmp(&b.0));
-        for (name, is_dir) in entries {
-            let full = format!("{dir}/{name}");
-            if is_dir {
-                self.scan_dir(&full);
-            } else if name.ends_with(".csv") || name.ends_with(".CSV") {
-                if let Some(bytes) = fs::read_file(&full) {
-                    self.load_csv(&bytes);
+        let mut files: Vec<(String, String)> = Vec::new();
+        collect_csv_files(dir, &mut files);
+        files.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        for (_, full) in files {
+            if let Some(bytes) = fs::read_file(&full) {
+                if !self.load_csv(&bytes) {
+                    let msg = format!("[Shine Post Plugin] skip invalid csv (bad header): {full}\n");
+                    rtld::debug_log(&msg);
                 }
             }
         }
     }
 
-    /// Zero-copy streaming parser for `data/text.csv` format:
-    /// `handler,asset,entry_id,kind,speaker,text,translation,notes`
-    /// Skips unused columns without allocating; only allocates for non-empty translations.
-    pub fn load_csv(&mut self, raw: &[u8]) {
-        let bytes = raw.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(raw);
-        let mut cursor = CsvScanner::new(bytes);
+    /// Zero-copy streaming parser for translation CSVs.
+    /// Validates required header columns (`handler`, `asset`, `entry_id`, `translation`)
+    /// and maps their indices dynamically. Returns `false` if the header is invalid.
+    pub fn load_csv(&mut self, raw: &[u8]) -> bool {
+        let mut cursor = CsvScanner::new(raw);
 
-        // Skip header row
-        if !cursor.skip_row() {
-            return;
-        }
+        let Some(cols) = parse_csv_header(&mut cursor) else {
+            return false;
+        };
+
+        let max_col = cols
+            .handler
+            .max(cols.asset)
+            .max(cols.entry_id)
+            .max(cols.translation);
 
         let mut tr_buf = Vec::with_capacity(256);
         let mut cur_mesg_asset = String::new();
@@ -88,39 +91,51 @@ impl TextOverrides {
         };
 
         while !cursor.eof() {
-            let f0 = cursor.next_field_raw();
-            let f1 = cursor.next_field_raw();
-            let f2 = cursor.next_field_raw();
-            cursor.skip_field(); // kind
-            cursor.skip_field(); // speaker
-            cursor.skip_field(); // text (Japanese source)
-            let f6 = cursor.next_field_raw();
+            let empty = RawField { slice: &[], quoted: false };
+            let mut f_handler = empty;
+            let mut f_asset = empty;
+            let mut f_entry_id = empty;
+            let mut f_tr = empty;
+
+            for col in 0..=max_col {
+                let f = cursor.next_field_raw();
+                if col == cols.handler {
+                    f_handler = f;
+                } else if col == cols.asset {
+                    f_asset = f;
+                } else if col == cols.entry_id {
+                    f_entry_id = f;
+                } else if col == cols.translation {
+                    f_tr = f;
+                }
+            }
             cursor.skip_rest_of_row();
 
-            if f6.is_empty() {
+            if f_tr.is_empty() {
                 continue;
             }
 
-            let Ok(handler) = core::str::from_utf8(f0.slice) else {
+            let Ok(handler) = core::str::from_utf8(f_handler.slice) else {
                 continue;
             };
-            let Ok(asset) = core::str::from_utf8(f1.slice) else {
+            let Ok(asset) = core::str::from_utf8(f_asset.slice) else {
                 continue;
             };
-            let Ok(entry_id) = core::str::from_utf8(f2.slice) else {
+            let Ok(entry_id) = core::str::from_utf8(f_entry_id.slice) else {
                 continue;
             };
 
-            let Some(translation) = f6.decode_into(&mut tr_buf) else {
+            let Some(translation) = f_tr.decode_into(&mut tr_buf) else {
                 continue;
             };
-            if translation.is_empty() {
+            if translation.trim().is_empty() {
                 continue;
             }
 
-            match handler {
+            match handler.trim() {
                 "mesg" => {
-                    if let Ok(eid) = entry_id.parse::<u32>() {
+                    if let Ok(eid) = entry_id.trim().parse::<u32>() {
+                        let asset = asset.trim();
                         if cur_mesg_asset.as_str() != asset {
                             flush_mesg(&mut self.mesg, &mut cur_mesg_asset, &mut cur_mesg_map);
                             cur_mesg_asset.push_str(asset);
@@ -129,7 +144,8 @@ impl TextOverrides {
                     }
                 }
                 "qtable" => {
-                    if let Some(rc) = parse_row_col(entry_id) {
+                    if let Some(rc) = parse_row_col(entry_id.trim()) {
+                        let asset = asset.trim();
                         if let Some(map) = self.qtable.get_mut(asset) {
                             map.insert(rc, String::from(translation));
                         } else {
@@ -143,7 +159,62 @@ impl TextOverrides {
             }
         }
         flush_mesg(&mut self.mesg, &mut cur_mesg_asset, &mut cur_mesg_map);
+        true
     }
+}
+
+struct CsvColumns {
+    handler: usize,
+    asset: usize,
+    entry_id: usize,
+    translation: usize,
+}
+
+fn collect_csv_files(dir: &str, out: &mut Vec<(String, String)>) {
+    let entries = fs::list_dir(dir);
+    for (name, is_dir) in entries {
+        let full = format!("{dir}/{name}");
+        if is_dir {
+            collect_csv_files(&full, out);
+        } else if name.ends_with(".csv") || name.ends_with(".CSV") {
+            let mut key = name;
+            key.make_ascii_lowercase();
+            out.push((key, full));
+        }
+    }
+}
+
+fn parse_csv_header(cursor: &mut CsvScanner<'_>) -> Option<CsvColumns> {
+    if cursor.eof() {
+        return None;
+    }
+    let mut handler = None;
+    let mut asset = None;
+    let mut entry_id = None;
+    let mut translation = None;
+    let mut col = 0usize;
+
+    while !cursor.row_ended && !cursor.eof() {
+        let f = cursor.next_field_raw();
+        if let Ok(name) = core::str::from_utf8(f.slice) {
+            match name.trim() {
+                "handler" => handler = Some(col),
+                "asset" => asset = Some(col),
+                "entry_id" => entry_id = Some(col),
+                "translation" => translation = Some(col),
+                _ => {}
+            }
+        }
+        col += 1;
+    }
+    cursor.row_ended = false;
+
+    Some(CsvColumns {
+        handler: handler?,
+        asset: asset?,
+        entry_id: entry_id?,
+        translation: translation?,
+    })
 }
 
 fn parse_row_col(s: &str) -> Option<(u32, u32)> {
@@ -292,14 +363,6 @@ impl<'a> CsvScanner<'a> {
             self.skip_field();
         }
         self.row_ended = false;
-    }
-
-    fn skip_row(&mut self) -> bool {
-        if self.eof() {
-            return false;
-        }
-        self.skip_rest_of_row();
-        true
     }
 }
 

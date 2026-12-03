@@ -8,7 +8,7 @@ pub struct JsonCursor<'a> {
 
 impl<'a> JsonCursor<'a> {
     pub fn from_bytes(bytes: &'a [u8]) -> Option<Self> {
-        let s = core::str::from_utf8(bytes).ok()?.trim_start_matches('\u{feff}');
+        let s = core::str::from_utf8(bytes).ok()?;
         Some(Self {
             b: s.as_bytes(),
             i: 0,

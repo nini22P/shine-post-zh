@@ -1,3 +1,35 @@
+//! Dynamic TTF/OTF font replacement via `TMPro.TMP_FontAsset.ReadFontAssetDefinition`.
+//!
+//! Example `rom:/Plugin/fonts/config.json`:
+//! ```json
+//! {
+//!   "M_Common_SDF": {
+//!     "font": "WenYuanRoundedSC-SemiBold.ttf",
+//!     "point_size": 58,
+//!     "padding": 8,
+//!     "atlas_size": 1024,
+//!     "use_font_metrics": false,
+//!     "y_offset": 0.0
+//!   },
+//!   "M_Title00_SDF": {
+//!     "font": "FZVDLLogoHJW-B.TTF",
+//!     "point_size": 85,
+//!     "padding": 16,
+//!     "atlas_size": 2048,
+//!     "use_font_metrics": true,
+//!     "y_offset": -2.0
+//!   },
+//!   "M_Title01_SDF": {
+//!     "font": "SarasaUiSC-SemiBold.ttf",
+//!     "point_size": 58,
+//!     "padding": 8,
+//!     "atlas_size": 1024,
+//!     "use_font_metrics": false,
+//!     "y_offset": 0.0
+//!   }
+//! }
+//! ```
+
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::string::String;
@@ -73,7 +105,7 @@ pub fn scan_dir(dir: &str, out: &mut BTreeMap<String, FontConfig>) {
             scan_dir(&full, out);
             continue;
         }
-        if name.eq_ignore_ascii_case("config.json") {
+        if name.ends_with(".json") || name.ends_with(".JSON") {
             json_files.push(full);
             continue;
         }

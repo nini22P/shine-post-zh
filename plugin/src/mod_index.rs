@@ -4,12 +4,11 @@ use alloc::format;
 use alloc::string::String;
 use core::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
 
-use crate::fs;
 use crate::mod_font::{self, FontConfig};
 use crate::mod_text::TextOverrides;
 use crate::rtld::{self, SpinLock, debug_log};
 
-pub const MODS_ROOT: &str = "rom:/Data/StreamingAssets/Mods";
+pub const PLUGIN_ROOT: &str = "rom:/Plugin";
 
 static MOD_DATA_PTR: AtomicPtr<ModData> = AtomicPtr::new(core::ptr::null_mut());
 static INIT_LOCK: SpinLock = SpinLock::new();
@@ -17,8 +16,8 @@ static HAS_MESG: AtomicBool = AtomicBool::new(false);
 static HAS_QTABLE: AtomicBool = AtomicBool::new(false);
 static HAS_FONTS: AtomicBool = AtomicBool::new(false);
 
-/// Immutable mod index loaded once in alphabetical order across `Mods/*`.
-/// Higher-sorted folders override lower-sorted folders; accessed lock-free after init.
+/// Immutable mod index loaded once from `rom:/Plugin/{text,fonts}`.
+/// Accessed lock-free after initialization.
 pub struct ModData {
     pub text: TextOverrides,
     pub fonts: BTreeMap<String, FontConfig>,
@@ -32,17 +31,8 @@ impl ModData {
             fonts: BTreeMap::new(),
         };
 
-        let mut mod_dirs = fs::list_dir(MODS_ROOT);
-        mod_dirs.sort_by(|a, b| a.0.cmp(&b.0));
-
-        for (mod_name, is_dir) in mod_dirs {
-            if !is_dir {
-                continue;
-            }
-            let mod_path = format!("{MODS_ROOT}/{mod_name}");
-            data.text.scan_dir(&format!("{mod_path}/text"));
-            mod_font::scan_dir(&format!("{mod_path}/fonts"), &mut data.fonts);
-        }
+        data.text.scan_dir(&format!("{PLUGIN_ROOT}/text"));
+        mod_font::scan_dir(&format!("{PLUGIN_ROOT}/fonts"), &mut data.fonts);
 
         HAS_MESG.store(!data.text.mesg.is_empty(), Ordering::Release);
         HAS_QTABLE.store(!data.text.qtable.is_empty(), Ordering::Release);
@@ -50,7 +40,7 @@ impl ModData {
 
         let elapsed_ms = rtld::ticks_to_ms(rtld::now_ticks().wrapping_sub(t0));
         let summary = format!(
-            "[Shine Post Plugin] loaded romfs mods in {} ms: mesg={}, qtable={}, fonts={}\n",
+            "[Shine Post Plugin] loaded {PLUGIN_ROOT} in {} ms: mesg={}, qtable={}, fonts={}\n",
             elapsed_ms,
             data.text.mesg.len(),
             data.text.qtable.len(),

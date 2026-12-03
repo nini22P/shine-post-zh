@@ -2942,7 +2942,7 @@ def _do_export_text(db: sqlite3.Connection, args: argparse.Namespace, out_csv: P
     if out_csv.is_file() and not args.fresh:
         with out_csv.open("r", encoding="utf-8", newline="") as fh:
             for r in csv.DictReader(fh):
-                prev_tr = r.get("translation") if "translation" in r else r.get("tr", "")
+                prev_tr = r.get("translation", "")
                 if prev_tr or r.get("notes"):
                     old_tr[(r["handler"], r["asset"], r["entry_id"])] = (prev_tr or "", r.get("notes", ""))
 
@@ -3031,11 +3031,11 @@ def _check_csv_rows(rows: list[dict[str, str]], ignore_tokens: tuple[str, ...] =
     story_assets = {r.get("asset", "") for r in rows if (r.get("speaker") or "").strip()}
     warns = 0
     for r in rows:
-        tr_raw = r.get("translation") if "translation" in r else r.get("tr", "")
+        tr_raw = r.get("translation", "")
         tr = (tr_raw or "").replace("\r\n", "\n").replace("\r", "\n")
         if not tr.strip():
             continue
-        src_raw = r.get("text") if "text" in r else r.get("ja", "")
+        src_raw = r.get("text", "")
         src = (src_raw or "").replace("\r\n", "\n").replace("\r", "\n")
         asset = r.get("asset", "")
         eid = r.get("entry_id", "")
@@ -3469,16 +3469,46 @@ def _collect_overrides(
         ):
             text_targets[(sub, name)].append((rel, pid))
 
-    for csv_path in csv_files:
+    csv_files_sorted = sorted(csv_files, key=lambda p: (p.name.lower(), str(p).lower()))
+    merged_rows: dict[tuple[str, str, str], dict[str, str]] = {}
+    valid_csv_count = 0
+    required_cols = ("handler", "asset", "entry_id", "translation")
+
+    for csv_path in csv_files_sorted:
         with csv_path.open("r", encoding="utf-8", newline="") as fh:
-            rows = list(csv.DictReader(fh))
-        _check_csv_rows(rows, ignore_tokens)
-        for r in rows:
-            tr_raw = r.get("translation") if "translation" in r else r.get("tr", "")
-            tr = (tr_raw or "").replace("\r\n", "\n").replace("\r", "\n")
-            if not tr.strip():
+            reader = csv.DictReader(fh)
+            fieldnames = [f.strip() for f in (reader.fieldnames or []) if f is not None]
+            field_set = set(fieldnames)
+            missing = [c for c in required_cols if c not in field_set]
+            if missing:
+                print(f"  WARN: skip invalid csv (missing columns {', '.join(missing)}): {csv_path}")
                 continue
-            handler, asset, eid = r["handler"], r["asset"], r["entry_id"]
+            valid_csv_count += 1
+            for r in reader:
+                handler = (r.get("handler") or "").strip()
+                asset = (r.get("asset") or "").strip()
+                eid = (r.get("entry_id") or "").strip()
+                if not handler or not asset or not eid:
+                    continue
+                tr = (r.get("translation") or "").replace("\r\n", "\n").replace("\r", "\n")
+                if not tr.strip():
+                    continue
+                merged_rows[(handler, asset, eid)] = {
+                    "handler": handler,
+                    "asset": asset,
+                    "entry_id": eid,
+                    "speaker": r.get("speaker") or "",
+                    "text": r.get("text") or "",
+                    "translation": tr,
+                }
+
+    if valid_csv_count > 1:
+        print(f"[import] merged {valid_csv_count} csv files ({len(merged_rows)} translated entries)")
+
+    if merged_rows:
+        _check_csv_rows(list(merged_rows.values()), ignore_tokens)
+        for (handler, asset, eid), r in merged_rows.items():
+            tr = r["translation"]
             for rel, pid in text_targets.get((handler, asset), ()):
                 if rel not in bundle_kinds:
                     continue
