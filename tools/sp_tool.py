@@ -49,3 +49,7 @@ def main() -> None:
 
     args = ap.parse_args()
     {"export": cmd_export, "import": cmd_import}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    main()
