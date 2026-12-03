@@ -8,6 +8,7 @@ mod il2cpp;
 mod json;
 mod mod_font;
 mod mod_index;
+mod mod_metadata;
 mod mod_text;
 mod rtld;
 

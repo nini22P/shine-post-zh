@@ -5,6 +5,7 @@ use alloc::string::String;
 use core::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
 
 use crate::mod_font::{self, FontConfig};
+use crate::mod_metadata;
 use crate::mod_text::TextOverrides;
 use crate::rtld::{self, SpinLock, debug_log};
 
@@ -31,7 +32,9 @@ impl ModData {
             fonts: BTreeMap::new(),
         };
 
-        data.text.scan_dir(&format!("{PLUGIN_ROOT}/text"));
+        let text_dir = format!("{PLUGIN_ROOT}/text");
+        let used_csvs = data.text.scan_dir(&text_dir);
+        let (meta_csvs, meta_applied) = mod_metadata::apply_dir(&text_dir);
         mod_font::scan_dir(&format!("{PLUGIN_ROOT}/fonts"), &mut data.fonts);
 
         HAS_MESG.store(!data.text.mesg.is_empty(), Ordering::Release);
@@ -39,9 +42,16 @@ impl ModData {
         HAS_FONTS.store(!data.fonts.is_empty(), Ordering::Release);
 
         let elapsed_ms = rtld::ticks_to_ms(rtld::now_ticks().wrapping_sub(t0));
+        let csv_list = used_csvs.join(", ");
+        let meta_list = meta_csvs.join(", ");
         let summary = format!(
-            "[Shine Post Plugin] loaded {PLUGIN_ROOT} in {} ms: mesg={}, qtable={}, fonts={}\n",
+            "[Shine Post Plugin] loaded {PLUGIN_ROOT} in {} ms: csv={} [{}], meta={} [{}] ({}), mesg={}, qtable={}, fonts={}\n",
             elapsed_ms,
+            used_csvs.len(),
+            csv_list,
+            meta_csvs.len(),
+            meta_list,
+            meta_applied,
             data.text.mesg.len(),
             data.text.qtable.len(),
             data.fonts.len()

@@ -9,6 +9,7 @@ pub mod rva {
     pub const IL2CPP_OBJECT_NEW: usize = 0x0081_2550;
     pub const IL2CPP_INIT_RUNTIME_METADATA: usize = 0x0081_21C0;
     pub const GOT_FONT_TYPEINFO: usize = 0x08BD_7278;
+    pub const GLOBAL_METADATA_PTR: usize = 0x095B_7870;
 
     pub const OBJECT_GET_NAME: usize = 0x0545_1620;
     pub const STRING_FAST_ALLOCATE: usize = 0x042D_6860;

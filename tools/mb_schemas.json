@@ -1,0 +1,8164 @@
+{
+  "version": 1,
+  "scripts": [
+    {
+      "name": "MonitorTextClip",
+      "full_name": "MonitorTextClip",
+      "subtype": "mb_monitortext",
+      "script_path_id": -9140479448668669364,
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "text"
+        },
+        {
+          "op": "skip",
+          "size": 32
+        }
+      ]
+    },
+    {
+      "name": "LiveLyricsBlockTrack",
+      "full_name": "Queen.Live.LiveLyricsBlockTrack",
+      "subtype": "mb_lyrictrack",
+      "script_path_id": -5555856637385731320,
+      "tail": 4,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 56
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 288
+            },
+            {
+              "op": "str",
+              "id": "clip_{i}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cinemachine3rdPersonAim",
+      "full_name": "Cinemachine.Cinemachine3rdPersonAim",
+      "subtype": "mb_cinemachine3rdpersonaim",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "IgnoreTag"
+        },
+        {
+          "op": "skip",
+          "size": 16
+        }
+      ],
+      "script_path_id": 1050
+    },
+    {
+      "name": "Cinemachine3rdPersonFollow",
+      "full_name": "Cinemachine.Cinemachine3rdPersonFollow",
+      "subtype": "mb_cinemachine3rdpersonfollow",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 40
+        },
+        {
+          "op": "str",
+          "id": "IgnoreTag"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 5172
+    },
+    {
+      "name": "CinemachineCollider",
+      "full_name": "Cinemachine.CinemachineCollider",
+      "subtype": "mb_cinemachinecollider",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_IgnoreTag"
+        },
+        {
+          "op": "skip",
+          "size": 48
+        }
+      ],
+      "script_path_id": 6257
+    },
+    {
+      "name": "CinemachineExternalCamera",
+      "full_name": "Cinemachine.CinemachineExternalCamera",
+      "subtype": "mb_cinemachineexternalcamera",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_ExcludedPropertiesInInspector_{i}"
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 36
+        }
+      ],
+      "script_path_id": 2393
+    },
+    {
+      "name": "CinemachineFreeLook",
+      "full_name": "Cinemachine.CinemachineFreeLook",
+      "subtype": "mb_cinemachinefreelook",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_ExcludedPropertiesInInspector_{i}"
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 104
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_Transitions.m_OnCameraLive.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_Transitions.m_OnCameraLive.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_Transitions.m_OnCameraLive.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_Transitions.m_OnCameraLive.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 24
+        },
+        {
+          "op": "str",
+          "id": "m_YAxis.m_InputAxisName"
+        },
+        {
+          "op": "skip",
+          "size": 80
+        },
+        {
+          "op": "str",
+          "id": "m_XAxis.m_InputAxisName"
+        },
+        {
+          "op": "skip",
+          "size": 80
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        }
+      ],
+      "script_path_id": 1360
+    },
+    {
+      "name": "CinemachineMixingCamera",
+      "full_name": "Cinemachine.CinemachineMixingCamera",
+      "subtype": "mb_cinemachinemixingcamera",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_ExcludedPropertiesInInspector_{i}"
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 52
+        }
+      ],
+      "script_path_id": 2978
+    },
+    {
+      "name": "CinemachineOrbitalTransposer",
+      "full_name": "Cinemachine.CinemachineOrbitalTransposer",
+      "subtype": "mb_cinemachineorbitaltransposer",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 100
+        },
+        {
+          "op": "str",
+          "id": "m_XAxis.m_InputAxisName"
+        },
+        {
+          "op": "skip",
+          "size": 56
+        }
+      ],
+      "script_path_id": 4056
+    },
+    {
+      "name": "CinemachinePOV",
+      "full_name": "Cinemachine.CinemachinePOV",
+      "subtype": "mb_cinemachinepov",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 24
+        },
+        {
+          "op": "str",
+          "id": "m_VerticalAxis.m_InputAxisName"
+        },
+        {
+          "op": "skip",
+          "size": 80
+        },
+        {
+          "op": "str",
+          "id": "m_HorizontalAxis.m_InputAxisName"
+        },
+        {
+          "op": "skip",
+          "size": 64
+        }
+      ],
+      "script_path_id": 1656
+    },
+    {
+      "name": "CinemachineTriggerAction",
+      "full_name": "Cinemachine.CinemachineTriggerAction",
+      "subtype": "mb_cinemachinetriggeraction",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_WithTag"
+        },
+        {
+          "op": "str",
+          "id": "m_WithoutTag"
+        },
+        {
+          "op": "skip",
+          "size": 36
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnObjectEnter.m_Event.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnObjectEnter.m_Event.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnObjectEnter.m_Event.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnObjectEnter.m_Event.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 28
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnObjectExit.m_Event.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnObjectExit.m_Event.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnObjectExit.m_Event.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnObjectExit.m_Event.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        }
+      ],
+      "script_path_id": 6232
+    },
+    {
+      "name": "CinemachineVirtualCamera",
+      "full_name": "Cinemachine.CinemachineVirtualCamera",
+      "subtype": "mb_cinemachinevirtualcamera",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_ExcludedPropertiesInInspector_{i}"
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 100
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_Transitions.m_OnCameraLive.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_Transitions.m_OnCameraLive.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_Transitions.m_OnCameraLive.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_Transitions.m_OnCameraLive.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 16
+        }
+      ],
+      "script_path_id": 1905
+    },
+    {
+      "name": "CinemachineVirtualCameraBase",
+      "full_name": "Cinemachine.CinemachineVirtualCameraBase",
+      "subtype": "mb_cinemachinevirtualcamerabase",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_ExcludedPropertiesInInspector_{i}"
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 20
+        }
+      ],
+      "script_path_id": 663
+    },
+    {
+      "name": "CinemachineTouchInputMapper",
+      "full_name": "CinemachineTouchInputMapper",
+      "subtype": "mb_cinemachinetouchinputmapper",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 8
+        },
+        {
+          "op": "str",
+          "id": "TouchXInputMapTo"
+        },
+        {
+          "op": "str",
+          "id": "TouchYInputMapTo"
+        }
+      ],
+      "script_path_id": 1184
+    },
+    {
+      "name": "CriAtomSource",
+      "full_name": "CriWare.CriAtomSource",
+      "subtype": "mb_criatomsource",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 72
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "str",
+          "id": "_cueName"
+        },
+        {
+          "op": "str",
+          "id": "_cueSheet"
+        }
+      ],
+      "script_path_id": 5718
+    },
+    {
+      "name": "CriAtomTransceiver",
+      "full_name": "CriWare.CriAtomTransceiver",
+      "subtype": "mb_criatomtransceiver",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 68
+        },
+        {
+          "op": "str",
+          "id": "globalAisacName"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "distanceAisacControlId"
+        },
+        {
+          "op": "str",
+          "id": "listenerAzimuthAisacControlId"
+        },
+        {
+          "op": "str",
+          "id": "listenerElevationAisacControlId"
+        },
+        {
+          "op": "str",
+          "id": "outputAzimuthAisacControlId"
+        },
+        {
+          "op": "str",
+          "id": "outputElevationAisacControlId"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        }
+      ],
+      "script_path_id": 5255
+    },
+    {
+      "name": "CriAtomClip",
+      "full_name": "CriWare.CriTimeline.Atom.CriAtomClip",
+      "subtype": "mb_criatomclip",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 40
+        },
+        {
+          "op": "str",
+          "id": "cueSheet"
+        },
+        {
+          "op": "str",
+          "id": "cueName"
+        }
+      ],
+      "script_path_id": 6453
+    },
+    {
+      "name": "CriAtomTrack",
+      "full_name": "CriWare.CriTimeline.Atom.CriAtomTrack",
+      "subtype": "mb_criatomtrack",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_AisacControls"
+        },
+        {
+          "op": "skip",
+          "size": 16
+        }
+      ],
+      "script_path_id": 2407
+    },
+    {
+      "name": "CriWareErrorHandler",
+      "full_name": "CriWare.CriWareErrorHandler",
+      "subtype": "mb_criwareerrorhandler",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "str",
+          "id": "logPrefix"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        }
+      ],
+      "script_path_id": 6598
+    },
+    {
+      "name": "CriWareInitializer",
+      "full_name": "CriWare.CriWareInitializer",
+      "subtype": "mb_criwareinitializer",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 24
+        },
+        {
+          "op": "str",
+          "id": "fileSystemConfig.userAgentString"
+        },
+        {
+          "op": "skip",
+          "size": 16
+        },
+        {
+          "op": "str",
+          "id": "atomConfig.acfFileName"
+        },
+        {
+          "op": "skip",
+          "size": 292
+        },
+        {
+          "op": "str",
+          "id": "manaConfig.webglConfig.webworkerPath"
+        },
+        {
+          "op": "skip",
+          "size": 8
+        },
+        {
+          "op": "str",
+          "id": "DecrypterConfig.key"
+        },
+        {
+          "op": "skip",
+          "size": 16
+        }
+      ],
+      "script_path_id": 2582
+    },
+    {
+      "name": "SetText",
+      "full_name": "LeTai.Asset.TranslucentImage.Demo.SetText",
+      "subtype": "mb_settext",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "format"
+        }
+      ],
+      "script_path_id": 5735
+    },
+    {
+      "name": "DressUpControl",
+      "full_name": "MagicaCloth.DressUpControl",
+      "subtype": "mb_dressupcontrol",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 36
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "avatarPartsGroupList_{i}.groupName"
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        }
+      ],
+      "script_path_id": 4079
+    },
+    {
+      "name": "MagicaAvatar",
+      "full_name": "MagicaCloth.MagicaAvatar",
+      "subtype": "mb_magicaavatar",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "OnAttachParts.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "OnAttachParts.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "OnAttachParts.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "OnAttachParts.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "OnDetachParts.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "OnDetachParts.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "OnDetachParts.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "OnDetachParts.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        }
+      ],
+      "script_path_id": 404
+    },
+    {
+      "name": "MagicaPhysicsManager",
+      "full_name": "MagicaCloth.MagicaPhysicsManager",
+      "subtype": "mb_magicaphysicsmanager",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 20
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "OnPreUpdate.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "OnPreUpdate.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "OnPreUpdate.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "OnPreUpdate.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "OnPostUpdate.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "OnPostUpdate.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "OnPostUpdate.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "OnPostUpdate.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        }
+      ],
+      "script_path_id": 619
+    },
+    {
+      "name": "SliderStart",
+      "full_name": "MagicaCloth.SliderStart",
+      "subtype": "mb_sliderstart",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "str",
+          "id": "lable"
+        },
+        {
+          "op": "str",
+          "id": "format"
+        }
+      ],
+      "script_path_id": 6096
+    },
+    {
+      "name": "CharacterAnimation",
+      "full_name": "Queen.Animation.CharacterAnimation",
+      "subtype": "mb_characteranimation",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "LAYER_WEIGHT_CURVE_NAME_ADDITIVE_HEAD"
+        },
+        {
+          "op": "str",
+          "id": "LAYER_WEIGHT_CURVE_NAME_ADDITIVE_BODY"
+        },
+        {
+          "op": "str",
+          "id": "LAYER_WEIGHT_CURVE_NAME_ADDITIVE_ARM"
+        },
+        {
+          "op": "str",
+          "id": "DANCE_SPEED_PARAM"
+        }
+      ],
+      "script_path_id": 995
+    },
+    {
+      "name": "CharacterFace",
+      "full_name": "Queen.Animation.CharacterFace",
+      "subtype": "mb_characterface",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "FACE_MESH_NAME"
+        },
+        {
+          "op": "str",
+          "id": "EYE_MESH_NAME"
+        },
+        {
+          "op": "str",
+          "id": "EYE_MARU_MESH_NAME"
+        },
+        {
+          "op": "str",
+          "id": "EYE_KU_MESH_NAME"
+        },
+        {
+          "op": "str",
+          "id": "EYE_NAKI_MESH_NAME"
+        },
+        {
+          "op": "str",
+          "id": "EYE_TATE_MESH_NAME"
+        },
+        {
+          "op": "str",
+          "id": "EYE_YOKO_MESH_NAME"
+        },
+        {
+          "op": "str",
+          "id": "TEARS_MESH_NAME"
+        },
+        {
+          "op": "str",
+          "id": "HIPS_BONE_NAME"
+        },
+        {
+          "op": "str",
+          "id": "FACE_MATERIAL_PREFIX"
+        },
+        {
+          "op": "str",
+          "id": "EYE_MATERIAL_PREFIX"
+        },
+        {
+          "op": "str",
+          "id": "TEAR_MATERIAL_PREFIX"
+        },
+        {
+          "op": "str",
+          "id": "HEAD_ATTACH"
+        },
+        {
+          "op": "str",
+          "id": "TEARS_ANIMATOR_OBJECT_NAME"
+        },
+        {
+          "op": "str",
+          "id": "TEAR_SCALE_MAT_PARAM"
+        },
+        {
+          "op": "str",
+          "id": "TEARS_ANIMATOR_SPEED_PARAME_NAME"
+        },
+        {
+          "op": "str",
+          "id": "TEARS_ANIMATOR_DROP_LR_PARAME_NAME"
+        },
+        {
+          "op": "str",
+          "id": "TEARS_ANIMATOR_SIDE_DROP_LR_PARAME_NAME"
+        },
+        {
+          "op": "str",
+          "id": "TEARS_ANIMATOR_STANDBY_STATE_NAME"
+        },
+        {
+          "op": "str",
+          "id": "TEARS_ANIMATOR_START_STATE_NAME"
+        },
+        {
+          "op": "str",
+          "id": "TEARS_ANIMATOR_EYE_STATE_NAME"
+        },
+        {
+          "op": "str",
+          "id": "TEARS_ANIMATOR_DROP_L_STATE_NAME"
+        },
+        {
+          "op": "str",
+          "id": "TEARS_ANIMATOR_DROP_LR_STATE_NAME"
+        },
+        {
+          "op": "str",
+          "id": "TEARS_ANIMATOR_SIDE_START_STATE_NAME"
+        },
+        {
+          "op": "str",
+          "id": "TEARS_ANIMATOR_SIDE_EYE_STATE_NAME"
+        },
+        {
+          "op": "str",
+          "id": "TEARS_ANIMATOR_SIDE_DROP_L_STATE_NAME"
+        },
+        {
+          "op": "str",
+          "id": "TEARS_ANIMATOR_SIDE_DROP_LR_STATE_NAME"
+        },
+        {
+          "op": "skip",
+          "size": 16
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 84
+        }
+      ],
+      "script_path_id": 3645
+    },
+    {
+      "name": "ModelLipSync",
+      "full_name": "Queen.Animation.ModelLipSync",
+      "subtype": "mb_modellipsync",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "_patternMeshNomal_{i}.a"
+            },
+            {
+              "op": "str",
+              "id": "_patternMeshNomal_{i}.i"
+            },
+            {
+              "op": "str",
+              "id": "_patternMeshNomal_{i}.u"
+            },
+            {
+              "op": "str",
+              "id": "_patternMeshNomal_{i}.e"
+            },
+            {
+              "op": "str",
+              "id": "_patternMeshNomal_{i}.o"
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "_patternMeshShout_{i}.a"
+            },
+            {
+              "op": "str",
+              "id": "_patternMeshShout_{i}.i"
+            },
+            {
+              "op": "str",
+              "id": "_patternMeshShout_{i}.u"
+            },
+            {
+              "op": "str",
+              "id": "_patternMeshShout_{i}.e"
+            },
+            {
+              "op": "str",
+              "id": "_patternMeshShout_{i}.o"
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 20
+        }
+      ],
+      "script_path_id": 189
+    },
+    {
+      "name": "AttachingObjectClip",
+      "full_name": "Queen.AttachingObjectClip",
+      "subtype": "mb_attachingobjectclip",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 48
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "behaviour._attachingObjectDataList_{i}._toJointName"
+            }
+          ]
+        }
+      ],
+      "script_path_id": 1788
+    },
+    {
+      "name": "AudienceManager",
+      "full_name": "Queen.AudienceManager",
+      "subtype": "mb_audiencemanager",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 20
+        },
+        {
+          "op": "str",
+          "id": "_idlingAnimatorStateName"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 16
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        }
+      ],
+      "script_path_id": 2569
+    },
+    {
+      "name": "AudienceRimColorManager",
+      "full_name": "Queen.AudienceRimColorManager",
+      "subtype": "mb_audiencerimcolormanager",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_rimColorPropertyName"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 4665
+    },
+    {
+      "name": "DNCMaterialChanger",
+      "full_name": "Queen.DNCMaterialChanger",
+      "subtype": "mb_dncmaterialchanger",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 24
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                },
+                {
+                  "op": "str",
+                  "id": "_timeZoneSettings_{i}.Settings_{i}.PropertyName"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "script_path_id": 6052
+    },
+    {
+      "name": "EnableKeywordMaterials",
+      "full_name": "Queen.EnableKeywordMaterials",
+      "subtype": "mb_enablekeywordmaterials",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "str",
+          "id": "_shaderPropertyName"
+        }
+      ],
+      "script_path_id": 6602
+    },
+    {
+      "name": "EnvironmentCubemapsBaker",
+      "full_name": "Queen.EnvironmentCubemapsBaker",
+      "subtype": "mb_environmentcubemapsbaker",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 24
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "_enviromentPresets_{i}._presetName"
+            },
+            {
+              "op": "skip",
+              "size": 24
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "script_path_id": 6732
+    },
+    {
+      "name": "LaserLightSubObjectController",
+      "full_name": "Queen.LaserLightSubObjectController",
+      "subtype": "mb_laserlightsubobjectcontroller",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "str",
+          "id": "_shaderPropertyName"
+        }
+      ],
+      "script_path_id": 877
+    },
+    {
+      "name": "AudienceVoiceTrack",
+      "full_name": "Queen.Live.AudienceVoiceTrack",
+      "subtype": "mb_audiencevoicetrack",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_soundName"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        }
+      ],
+      "script_path_id": 6702
+    },
+    {
+      "name": "DanceTrack",
+      "full_name": "Queen.Live.DanceTrack",
+      "subtype": "mb_dancetrack",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_startFormationId"
+        },
+        {
+          "op": "skip",
+          "size": 24
+        }
+      ],
+      "script_path_id": 6646
+    },
+    {
+      "name": "FormationScriptableObject",
+      "full_name": "Queen.Live.FormationScriptableObject",
+      "subtype": "mb_formationscriptableobject",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 8
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "_formationList._formationDataList_{i}._id"
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 8
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "script_path_id": 4685
+    },
+    {
+      "name": "LightSyncMaterialControl",
+      "full_name": "Queen.Live.LightSyncMaterialControl",
+      "subtype": "mb_lightsyncmaterialcontrol",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 24
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "_shaderNames_{i}"
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 8
+        }
+      ],
+      "script_path_id": 4466
+    },
+    {
+      "name": "LiveDirectionManager",
+      "full_name": "Queen.Live.LiveDirectionManager",
+      "subtype": "mb_livedirectionmanager",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "CHARA_ROOT_OBJECT_NAME"
+        },
+        {
+          "op": "str",
+          "id": "IK_MANAGER_OBJECT_NAME"
+        }
+      ],
+      "script_path_id": 2623
+    },
+    {
+      "name": "LiveLyricsBlockClip",
+      "full_name": "Queen.Live.LiveLyricsBlockClip",
+      "subtype": "mb_livelyricsblockclip",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_behaviour._messageId"
+        },
+        {
+          "op": "skip",
+          "size": 8
+        }
+      ],
+      "script_path_id": 5862
+    },
+    {
+      "name": "StageLightAnimationClip",
+      "full_name": "Queen.Live.StageLightAnimationClip",
+      "subtype": "mb_stagelightanimationclip",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 16
+        },
+        {
+          "op": "str",
+          "id": "behaviour.animeParamName"
+        },
+        {
+          "op": "skip",
+          "size": 8
+        }
+      ],
+      "script_path_id": 3457
+    },
+    {
+      "name": "StageLightLEDClip",
+      "full_name": "Queen.Live.StageLightLEDClip",
+      "subtype": "mb_stagelightledclip",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 16
+        },
+        {
+          "op": "str",
+          "id": "behaviour.animeParamName"
+        },
+        {
+          "op": "skip",
+          "size": 8
+        }
+      ],
+      "script_path_id": 981
+    },
+    {
+      "name": "LiveMessageClip",
+      "full_name": "Queen.LiveMessageClip",
+      "subtype": "mb_livemessageclip",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 48
+        },
+        {
+          "op": "str",
+          "id": "behaviour._messageName"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        }
+      ],
+      "script_path_id": 6118
+    },
+    {
+      "name": "MemoClip",
+      "full_name": "Queen.MemoClip",
+      "subtype": "mb_memoclip",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 48
+        },
+        {
+          "op": "str",
+          "id": "MemoBehaviour._memo"
+        }
+      ],
+      "script_path_id": 775
+    },
+    {
+      "name": "MovieManager",
+      "full_name": "Queen.MovieManager",
+      "subtype": "mb_moviemanager",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "USM_SUFFIX"
+        }
+      ],
+      "script_path_id": 1080
+    },
+    {
+      "name": "NodeCalculatorLateUpdater",
+      "full_name": "Queen.NodeCalculator.NodeCalculatorLateUpdater",
+      "subtype": "mb_nodecalculatorlateupdater",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "str",
+                  "id": "_nodeCalculators_{i}._importDataList_{i}.Item1"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "script_path_id": 783
+    },
+    {
+      "name": "PlaneAudiencePlanter",
+      "full_name": "Queen.PlaneAudiencePlanter",
+      "subtype": "mb_planeaudienceplanter",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "_combinedMeshesSavePath"
+        },
+        {
+          "op": "skip",
+          "size": 64
+        }
+      ],
+      "script_path_id": 3612
+    },
+    {
+      "name": "PropClip",
+      "full_name": "Queen.PropClip",
+      "subtype": "mb_propclip",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "str",
+              "id": "PropBehaviour._propInfoList_{i}._animStateName"
+            },
+            {
+              "op": "skip",
+              "size": 124
+            }
+          ]
+        }
+      ],
+      "script_path_id": 1733
+    },
+    {
+      "name": "ReflectionPlane",
+      "full_name": "Queen.ReflectionPlane",
+      "subtype": "mb_reflectionplane",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "_includeLayerNames_{i}"
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 44
+        }
+      ],
+      "script_path_id": 5027
+    },
+    {
+      "name": "AdvScriptAsset",
+      "full_name": "Queen.ScriptData.Adventure.AdvScriptAsset",
+      "subtype": "mb_advscriptasset",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "ScenarioMessageFileName"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "_nodes_{i}.GUID"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "str",
+              "id": "_nodes_{i}.NextGUID"
+            },
+            {
+              "op": "skip",
+              "size": 40
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            },
+            {
+              "op": "str",
+              "id": "_nodes_{i}.MSG_SoundEffectLabel"
+            },
+            {
+              "op": "skip",
+              "size": 20
+            },
+            {
+              "op": "str",
+              "id": "_nodes_{i}.MSG_VoiceLabel"
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 24
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 20
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                },
+                {
+                  "op": "str",
+                  "id": "_nodes_{i}.CHOICE_List_{i}.NextGUID"
+                },
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "str",
+              "id": "_nodes_{i}.SD_BGMLabel"
+            },
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "_nodes_{i}.SD_LoopSoundEffectLabel"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "skip",
+              "size": 16
+            }
+          ]
+        },
+        {
+          "op": "str",
+          "id": "EpisodeLabel"
+        }
+      ],
+      "script_path_id": 3990
+    },
+    {
+      "name": "AdventureScriptAssetBase",
+      "full_name": "Queen.ScriptData.AdventureScriptAssetBase",
+      "subtype": "mb_adventurescriptassetbase",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "ScenarioMessageFileName"
+        }
+      ],
+      "script_path_id": 6475
+    },
+    {
+      "name": "CommonScriptAsset",
+      "full_name": "Queen.ScriptData.Common.CommonScriptAsset",
+      "subtype": "mb_commonscriptasset",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "ScenarioMessageFileName"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "_nodes_{i}.GUID"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "str",
+              "id": "_nodes_{i}.NextGUID"
+            },
+            {
+              "op": "skip",
+              "size": 40
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            },
+            {
+              "op": "str",
+              "id": "_nodes_{i}.MSG_SoundEffectLabel"
+            },
+            {
+              "op": "skip",
+              "size": 20
+            },
+            {
+              "op": "str",
+              "id": "_nodes_{i}.MSG_VoiceLabel"
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 24
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 20
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                },
+                {
+                  "op": "str",
+                  "id": "_nodes_{i}.CHOICE_List_{i}.NextGUID"
+                },
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "str",
+              "id": "_nodes_{i}.SD_BGMLabel"
+            },
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "_nodes_{i}.SD_LoopSoundEffectLabel"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "str",
+          "id": "EpisodeLabel"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "_voiceSoundFileNameList_{i}"
+            }
+          ]
+        }
+      ],
+      "script_path_id": 5302
+    },
+    {
+      "name": "SuccessScriptAsset",
+      "full_name": "Queen.ScriptData.Success.SuccessScriptAsset",
+      "subtype": "mb_successscriptasset",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "ScenarioMessageFileName"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "_nodes_{i}.GUID"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "str",
+              "id": "_nodes_{i}.NextGUID"
+            },
+            {
+              "op": "skip",
+              "size": 40
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            },
+            {
+              "op": "str",
+              "id": "_nodes_{i}.MSG_SoundEffectLabel"
+            },
+            {
+              "op": "skip",
+              "size": 20
+            },
+            {
+              "op": "str",
+              "id": "_nodes_{i}.MSG_VoiceLabel"
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 24
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 20
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                },
+                {
+                  "op": "str",
+                  "id": "_nodes_{i}.CHOICE_List_{i}.NextGUID"
+                },
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "str",
+              "id": "_nodes_{i}.SD_BGMLabel"
+            },
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "_nodes_{i}.SD_LoopSoundEffectLabel"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                },
+                {
+                  "op": "str",
+                  "id": "_nodes_{i}.BRANCH_List_{i}.NextGUID"
+                },
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "str",
+                  "id": "_nodes_{i}.ENCOUNTERED_List_{i}.NextGUID"
+                },
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                },
+                {
+                  "op": "str",
+                  "id": "_nodes_{i}.SEASON_List_{i}.NextGUID"
+                },
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "str",
+                  "id": "_nodes_{i}.FLAG_List_{i}.NextGUID"
+                },
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "str",
+                  "id": "_nodes_{i}.UNITMEMBER_List_{i}.NextGUID"
+                },
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "str",
+          "id": "EpisodeLabel"
+        },
+        {
+          "op": "str",
+          "id": "_oldVoiceSoundFileName"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "_voiceSoundFileNameList_{i}"
+            }
+          ]
+        }
+      ],
+      "script_path_id": 5009
+    },
+    {
+      "name": "SerialImageMovie",
+      "full_name": "Queen.SerialImageMovie",
+      "subtype": "mb_serialimagemovie",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "fileName"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        }
+      ],
+      "script_path_id": 1161
+    },
+    {
+      "name": "SoundClip",
+      "full_name": "Queen.SoundClip",
+      "subtype": "mb_soundclip",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "SoundBehaviour.SECueName"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 498
+    },
+    {
+      "name": "ManagedRawImage",
+      "full_name": "Queen.UI.ManagedRawImage",
+      "subtype": "mb_managedrawimage",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 52
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 40
+        }
+      ],
+      "script_path_id": 4255
+    },
+    {
+      "name": "ManagedText",
+      "full_name": "Queen.UI.ManagedText",
+      "subtype": "mb_managedtext",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 52
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 56
+        },
+        {
+          "op": "str",
+          "id": "m_Text"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 4322
+    },
+    {
+      "name": "SnapScrollRect",
+      "full_name": "Queen.UI.SnapScrollRect",
+      "subtype": "mb_snapscrollrect",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 92
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        }
+      ],
+      "script_path_id": 5014
+    },
+    {
+      "name": "UIEventModuleSelectableAnimation",
+      "full_name": "Queen.UI.UIEventModuleSelectableAnimation",
+      "subtype": "mb_uieventmoduleselectableanimation",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_tweenOnSelected"
+        },
+        {
+          "op": "str",
+          "id": "_tweenOnDeselected"
+        }
+      ]
+    },
+    {
+      "name": "UIEventModule_Button",
+      "full_name": "Queen.UI.UIEventModule_Button",
+      "subtype": "mb_uieventmodule_button",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_tweenOnPress"
+        },
+        {
+          "op": "str",
+          "id": "_tweenOnRelease"
+        },
+        {
+          "op": "str",
+          "id": "_tweenOnDecide"
+        },
+        {
+          "op": "str",
+          "id": "_tweenOnSelected"
+        },
+        {
+          "op": "str",
+          "id": "_tweenOnDeselected"
+        },
+        {
+          "op": "str",
+          "id": "_tweenOnDisable"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 325
+    },
+    {
+      "name": "UIEventModule_InputField",
+      "full_name": "Queen.UI.UIEventModule_InputField",
+      "subtype": "mb_uieventmodule_inputfield",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_tweenOnSelected"
+        },
+        {
+          "op": "str",
+          "id": "_tweenOnDeselected"
+        }
+      ],
+      "script_path_id": 4089
+    },
+    {
+      "name": "UIEventModule_Toggle",
+      "full_name": "Queen.UI.UIEventModule_Toggle",
+      "subtype": "mb_uieventmodule_toggle",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_tweenOnPress"
+        },
+        {
+          "op": "str",
+          "id": "_tweenOnRelease"
+        },
+        {
+          "op": "str",
+          "id": "_tweenOnDecide"
+        },
+        {
+          "op": "str",
+          "id": "_tweenAtOn"
+        },
+        {
+          "op": "str",
+          "id": "_tweenAtOff"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 5214
+    },
+    {
+      "name": "UIParticleSystem",
+      "full_name": "Queen.UI.UIParticleSystem",
+      "subtype": "mb_uiparticlesystem",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 52
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        }
+      ],
+      "script_path_id": 4223
+    },
+    {
+      "name": "WarpCharacterMarker",
+      "full_name": "Queen.WarpCharacterMarker",
+      "subtype": "mb_warpcharactermarker",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 8
+        },
+        {
+          "op": "str",
+          "id": "FormationId"
+        },
+        {
+          "op": "skip",
+          "size": 28
+        }
+      ],
+      "script_path_id": 4821
+    },
+    {
+      "name": "Scene_AdxLipSync2",
+      "full_name": "Scene_AdxLipSync2",
+      "subtype": "mb_scene_adxlipsync2",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "pertainMeshNomal_{i}.a"
+            },
+            {
+              "op": "str",
+              "id": "pertainMeshNomal_{i}.i"
+            },
+            {
+              "op": "str",
+              "id": "pertainMeshNomal_{i}.u"
+            },
+            {
+              "op": "str",
+              "id": "pertainMeshNomal_{i}.e"
+            },
+            {
+              "op": "str",
+              "id": "pertainMeshNomal_{i}.o"
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "pertainMeshShout_{i}.a"
+            },
+            {
+              "op": "str",
+              "id": "pertainMeshShout_{i}.i"
+            },
+            {
+              "op": "str",
+              "id": "pertainMeshShout_{i}.u"
+            },
+            {
+              "op": "str",
+              "id": "pertainMeshShout_{i}.e"
+            },
+            {
+              "op": "str",
+              "id": "pertainMeshShout_{i}.o"
+            }
+          ]
+        },
+        {
+          "op": "str",
+          "id": "cueSheetName"
+        },
+        {
+          "op": "skip",
+          "size": 44
+        }
+      ],
+      "script_path_id": 2155
+    },
+    {
+      "name": "CorpSuccessMainSceneControl",
+      "full_name": "Shinepost.CorpSuccessMainSceneControl",
+      "subtype": "mb_corpsuccessmainscenecontrol",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "BGM_RESOURCE_IDS_{i}"
+            }
+          ]
+        }
+      ],
+      "script_path_id": 1088
+    },
+    {
+      "name": "TMP_Asset",
+      "full_name": "TMPro.TMP_Asset",
+      "subtype": "mb_tmp_asset",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_Version"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_FaceInfo.m_FamilyName"
+        },
+        {
+          "op": "str",
+          "id": "m_FaceInfo.m_StyleName"
+        },
+        {
+          "op": "skip",
+          "size": 84
+        }
+      ],
+      "script_path_id": 1632
+    },
+    {
+      "name": "TMP_FontAsset",
+      "full_name": "TMPro.TMP_FontAsset",
+      "subtype": "mb_tmp_fontasset",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_Version"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_FaceInfo.m_FamilyName"
+        },
+        {
+          "op": "str",
+          "id": "m_FaceInfo.m_StyleName"
+        },
+        {
+          "op": "skip",
+          "size": 84
+        },
+        {
+          "op": "str",
+          "id": "m_SourceFontFileGUID"
+        },
+        {
+          "op": "str",
+          "id": "m_CreationSettings.sourceFontFileName"
+        },
+        {
+          "op": "str",
+          "id": "m_CreationSettings.sourceFontFileGUID"
+        },
+        {
+          "op": "skip",
+          "size": 36
+        },
+        {
+          "op": "str",
+          "id": "m_CreationSettings.characterSequence"
+        },
+        {
+          "op": "str",
+          "id": "m_CreationSettings.referencedFontAssetGUID"
+        },
+        {
+          "op": "str",
+          "id": "m_CreationSettings.referencedTextAssetGUID"
+        },
+        {
+          "op": "skip",
+          "size": 28
+        },
+        {
+          "op": "str",
+          "id": "m_SourceFontFilePath"
+        },
+        {
+          "op": "skip",
+          "size": 8
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 52
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 16
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 32
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 16
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 16
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 44
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 24
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 24
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 24
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 24
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 24
+        },
+        {
+          "op": "str",
+          "id": "m_fontInfo.Name"
+        },
+        {
+          "op": "skip",
+          "size": 80
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 36
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 48
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 3147
+    },
+    {
+      "name": "TMP_SelectionCaret",
+      "full_name": "TMPro.TMP_SelectionCaret",
+      "subtype": "mb_tmp_selectioncaret",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 52
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        }
+      ],
+      "script_path_id": 5504
+    },
+    {
+      "name": "TMP_SpriteAsset",
+      "full_name": "TMPro.TMP_SpriteAsset",
+      "subtype": "mb_tmp_spriteasset",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_Version"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_FaceInfo.m_FamilyName"
+        },
+        {
+          "op": "str",
+          "id": "m_FaceInfo.m_StyleName"
+        },
+        {
+          "op": "skip",
+          "size": 96
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_SpriteCharacterTable_{i}.m_Name"
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 64
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 36
+            },
+            {
+              "op": "str",
+              "id": "spriteInfoList_{i}.name"
+            },
+            {
+              "op": "skip",
+              "size": 28
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        }
+      ],
+      "script_path_id": 3666
+    },
+    {
+      "name": "TMP_StyleSheet",
+      "full_name": "TMPro.TMP_StyleSheet",
+      "subtype": "mb_tmp_stylesheet",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_StyleList_{i}.m_Name"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "str",
+              "id": "m_StyleList_{i}.m_OpeningDefinition"
+            },
+            {
+              "op": "str",
+              "id": "m_StyleList_{i}.m_ClosingDefinition"
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "script_path_id": 4674
+    },
+    {
+      "name": "TMP_SubMeshUI",
+      "full_name": "TMPro.TMP_SubMeshUI",
+      "subtype": "mb_tmp_submeshui",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 52
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 72
+        }
+      ],
+      "script_path_id": 236
+    },
+    {
+      "name": "TimelineEventClip",
+      "full_name": "Tantawowa.TimelineEvents.TimelineEventClip",
+      "subtype": "mb_timelineeventclip",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "template.HandlerKey"
+        },
+        {
+          "op": "skip",
+          "size": 20
+        },
+        {
+          "op": "str",
+          "id": "template.ArgValue"
+        }
+      ],
+      "script_path_id": 1870
+    },
+    {
+      "name": "TextSwitcherClip",
+      "full_name": "TextSwitcherClip",
+      "subtype": "mb_textswitcherclip",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 20
+        },
+        {
+          "op": "str",
+          "id": "template.text"
+        }
+      ],
+      "script_path_id": 5795
+    },
+    {
+      "name": "BTweenActive",
+      "full_name": "UI.BTween.BTweenActive",
+      "subtype": "mb_btweenactive",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 20
+        },
+        {
+          "op": "str",
+          "id": "tweenGroup"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "str",
+          "id": "callWhenFinished"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        }
+      ],
+      "script_path_id": 574
+    },
+    {
+      "name": "BTweenGroup",
+      "full_name": "UI.BTween.BTweenGroup",
+      "subtype": "mb_btweengroup",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "tweenContainers_{i}.groupID"
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "script_path_id": 5416
+    },
+    {
+      "name": "BTweenBase",
+      "full_name": "UI.BTween.Base.BTweenBase",
+      "subtype": "mb_btweenbase",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 20
+        },
+        {
+          "op": "str",
+          "id": "tweenGroup"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "str",
+          "id": "callWhenFinished"
+        }
+      ],
+      "script_path_id": 6185
+    },
+    {
+      "name": "BTweenBaseTrigger",
+      "full_name": "UI.BTween.Base.BTweenBaseTrigger",
+      "subtype": "mb_btweenbasetrigger",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 20
+        },
+        {
+          "op": "str",
+          "id": "tweenGroup"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "str",
+          "id": "callWhenFinished"
+        }
+      ]
+    },
+    {
+      "name": "BTweenGroupPlayableAsset",
+      "full_name": "UI.BTween.TimeLine.BTweenGroupPlayableAsset",
+      "subtype": "mb_btweengroupplayableasset",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_ID"
+        }
+      ],
+      "script_path_id": 1400
+    },
+    {
+      "name": "BTweenUIButtonGroup",
+      "full_name": "UI.BTween.UI.BTweenUIButtonGroup",
+      "subtype": "mb_btweenuibuttongroup",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 8
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "_registedToggles_{i}.disabledUssClassName"
+            },
+            {
+              "op": "str",
+              "id": "_registedToggles_{i}.ussClassName"
+            },
+            {
+              "op": "str",
+              "id": "_registedToggles_{i}.selectableUssClassName"
+            },
+            {
+              "op": "str",
+              "id": "_registedToggles_{i}.ussClassName"
+            },
+            {
+              "op": "str",
+              "id": "_registedToggles_{i}.iconUssClassName"
+            },
+            {
+              "op": "str",
+              "id": "_registedToggles_{i}.iconOnlyUssClassName"
+            },
+            {
+              "op": "str",
+              "id": "_registedToggles_{i}.imageUSSClassName"
+            },
+            {
+              "op": "skip",
+              "size": 24
+            },
+            {
+              "op": "str",
+              "id": "_registedToggles_{i}._tweenGroup_Press"
+            },
+            {
+              "op": "str",
+              "id": "_registedToggles_{i}._tweenGroup_Release"
+            },
+            {
+              "op": "skip",
+              "size": 56
+            }
+          ]
+        }
+      ],
+      "script_path_id": 6860
+    },
+    {
+      "name": "BTweenUIParticleSystem",
+      "full_name": "UI.BTween.UI.BTweenUIParticleSystem",
+      "subtype": "mb_btweenuiparticlesystem",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 52
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        }
+      ],
+      "script_path_id": 3952
+    },
+    {
+      "name": "EventTrigger",
+      "full_name": "UnityEngine.EventSystems.EventTrigger",
+      "subtype": "mb_eventtrigger",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                },
+                {
+                  "op": "str",
+                  "id": "m_Delegates_{i}.callback.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+                },
+                {
+                  "op": "str",
+                  "id": "m_Delegates_{i}.callback.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+                },
+                {
+                  "op": "skip",
+                  "size": 16
+                },
+                {
+                  "op": "str",
+                  "id": "m_Delegates_{i}.callback.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+                },
+                {
+                  "op": "skip",
+                  "size": 8
+                },
+                {
+                  "op": "str",
+                  "id": "m_Delegates_{i}.callback.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+                },
+                {
+                  "op": "skip",
+                  "size": 8
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "script_path_id": 5679
+    },
+    {
+      "name": "StandaloneInputModule",
+      "full_name": "UnityEngine.EventSystems.StandaloneInputModule",
+      "subtype": "mb_standaloneinputmodule",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_HorizontalAxis"
+        },
+        {
+          "op": "str",
+          "id": "m_VerticalAxis"
+        },
+        {
+          "op": "str",
+          "id": "m_SubmitButton"
+        },
+        {
+          "op": "str",
+          "id": "m_CancelButton"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 2175
+    },
+    {
+      "name": "InputActionAsset",
+      "full_name": "UnityEngine.InputSystem.InputActionAsset",
+      "subtype": "mb_inputactionasset",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_ActionMaps_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_ActionMaps_{i}.m_Id"
+            },
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "str",
+                  "id": "m_ActionMaps_{i}.m_Actions_{i}.m_Name"
+                },
+                {
+                  "op": "skip",
+                  "size": 4
+                },
+                {
+                  "op": "str",
+                  "id": "m_ActionMaps_{i}.m_Actions_{i}.m_ExpectedControlType"
+                },
+                {
+                  "op": "str",
+                  "id": "m_ActionMaps_{i}.m_Actions_{i}.m_Id"
+                },
+                {
+                  "op": "str",
+                  "id": "m_ActionMaps_{i}.m_Actions_{i}.m_Processors"
+                },
+                {
+                  "op": "str",
+                  "id": "m_ActionMaps_{i}.m_Actions_{i}.m_Interactions"
+                },
+                {
+                  "op": "list",
+                  "elem": [
+                    {
+                      "op": "str",
+                      "id": "m_ActionMaps_{i}.m_Actions_{i}.m_SingletonActionBindings_{i}.m_Name"
+                    },
+                    {
+                      "op": "str",
+                      "id": "m_ActionMaps_{i}.m_Actions_{i}.m_SingletonActionBindings_{i}.m_Id"
+                    },
+                    {
+                      "op": "str",
+                      "id": "m_ActionMaps_{i}.m_Actions_{i}.m_SingletonActionBindings_{i}.m_Path"
+                    },
+                    {
+                      "op": "str",
+                      "id": "m_ActionMaps_{i}.m_Actions_{i}.m_SingletonActionBindings_{i}.m_Interactions"
+                    },
+                    {
+                      "op": "str",
+                      "id": "m_ActionMaps_{i}.m_Actions_{i}.m_SingletonActionBindings_{i}.m_Processors"
+                    },
+                    {
+                      "op": "str",
+                      "id": "m_ActionMaps_{i}.m_Actions_{i}.m_SingletonActionBindings_{i}.m_Groups"
+                    },
+                    {
+                      "op": "str",
+                      "id": "m_ActionMaps_{i}.m_Actions_{i}.m_SingletonActionBindings_{i}.m_Action"
+                    },
+                    {
+                      "op": "skip",
+                      "size": 4
+                    }
+                  ]
+                },
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "str",
+                  "id": "m_ActionMaps_{i}.m_Bindings_{i}.m_Name"
+                },
+                {
+                  "op": "str",
+                  "id": "m_ActionMaps_{i}.m_Bindings_{i}.m_Id"
+                },
+                {
+                  "op": "str",
+                  "id": "m_ActionMaps_{i}.m_Bindings_{i}.m_Path"
+                },
+                {
+                  "op": "str",
+                  "id": "m_ActionMaps_{i}.m_Bindings_{i}.m_Interactions"
+                },
+                {
+                  "op": "str",
+                  "id": "m_ActionMaps_{i}.m_Bindings_{i}.m_Processors"
+                },
+                {
+                  "op": "str",
+                  "id": "m_ActionMaps_{i}.m_Bindings_{i}.m_Groups"
+                },
+                {
+                  "op": "str",
+                  "id": "m_ActionMaps_{i}.m_Bindings_{i}.m_Action"
+                },
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_ControlSchemes_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_ControlSchemes_{i}.m_BindingGroup"
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "str",
+                  "id": "m_ControlSchemes_{i}.m_DeviceRequirements_{i}.m_ControlPath"
+                },
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 4
+        }
+      ],
+      "script_path_id": 1588
+    },
+    {
+      "name": "InputActionReference",
+      "full_name": "UnityEngine.InputSystem.InputActionReference",
+      "subtype": "mb_inputactionreference",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "str",
+          "id": "m_ActionId"
+        }
+      ],
+      "script_path_id": 6882
+    },
+    {
+      "name": "InputSettings",
+      "full_name": "UnityEngine.InputSystem.InputSettings",
+      "subtype": "mb_inputsettings",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_SupportedDevices_{i}"
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 76
+        }
+      ],
+      "script_path_id": 5333
+    },
+    {
+      "name": "OnScreenButton",
+      "full_name": "UnityEngine.InputSystem.OnScreen.OnScreenButton",
+      "subtype": "mb_onscreenbutton",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_ControlPath"
+        }
+      ],
+      "script_path_id": 3020
+    },
+    {
+      "name": "OnScreenStick",
+      "full_name": "UnityEngine.InputSystem.OnScreen.OnScreenStick",
+      "subtype": "mb_onscreenstick",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 8
+        },
+        {
+          "op": "str",
+          "id": "m_ControlPath"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_PointerDownAction.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_PointerDownAction.m_ExpectedControlType"
+        },
+        {
+          "op": "str",
+          "id": "m_PointerDownAction.m_Id"
+        },
+        {
+          "op": "str",
+          "id": "m_PointerDownAction.m_Processors"
+        },
+        {
+          "op": "str",
+          "id": "m_PointerDownAction.m_Interactions"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_PointerDownAction.m_SingletonActionBindings_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_PointerDownAction.m_SingletonActionBindings_{i}.m_Id"
+            },
+            {
+              "op": "str",
+              "id": "m_PointerDownAction.m_SingletonActionBindings_{i}.m_Path"
+            },
+            {
+              "op": "str",
+              "id": "m_PointerDownAction.m_SingletonActionBindings_{i}.m_Interactions"
+            },
+            {
+              "op": "str",
+              "id": "m_PointerDownAction.m_SingletonActionBindings_{i}.m_Processors"
+            },
+            {
+              "op": "str",
+              "id": "m_PointerDownAction.m_SingletonActionBindings_{i}.m_Groups"
+            },
+            {
+              "op": "str",
+              "id": "m_PointerDownAction.m_SingletonActionBindings_{i}.m_Action"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_PointerMoveAction.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_PointerMoveAction.m_ExpectedControlType"
+        },
+        {
+          "op": "str",
+          "id": "m_PointerMoveAction.m_Id"
+        },
+        {
+          "op": "str",
+          "id": "m_PointerMoveAction.m_Processors"
+        },
+        {
+          "op": "str",
+          "id": "m_PointerMoveAction.m_Interactions"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_PointerMoveAction.m_SingletonActionBindings_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_PointerMoveAction.m_SingletonActionBindings_{i}.m_Id"
+            },
+            {
+              "op": "str",
+              "id": "m_PointerMoveAction.m_SingletonActionBindings_{i}.m_Path"
+            },
+            {
+              "op": "str",
+              "id": "m_PointerMoveAction.m_SingletonActionBindings_{i}.m_Interactions"
+            },
+            {
+              "op": "str",
+              "id": "m_PointerMoveAction.m_SingletonActionBindings_{i}.m_Processors"
+            },
+            {
+              "op": "str",
+              "id": "m_PointerMoveAction.m_SingletonActionBindings_{i}.m_Groups"
+            },
+            {
+              "op": "str",
+              "id": "m_PointerMoveAction.m_SingletonActionBindings_{i}.m_Action"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 4
+        }
+      ],
+      "script_path_id": 6383
+    },
+    {
+      "name": "PlayerInput",
+      "full_name": "UnityEngine.InputSystem.PlayerInput",
+      "subtype": "mb_playerinput",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 28
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_DeviceLostEvent.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_DeviceLostEvent.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_DeviceLostEvent.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_DeviceLostEvent.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_DeviceRegainedEvent.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_DeviceRegainedEvent.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_DeviceRegainedEvent.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_DeviceRegainedEvent.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_ControlsChangedEvent.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_ControlsChangedEvent.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_ControlsChangedEvent.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_ControlsChangedEvent.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                },
+                {
+                  "op": "str",
+                  "id": "m_ActionEvents_{i}.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+                },
+                {
+                  "op": "str",
+                  "id": "m_ActionEvents_{i}.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+                },
+                {
+                  "op": "skip",
+                  "size": 16
+                },
+                {
+                  "op": "str",
+                  "id": "m_ActionEvents_{i}.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+                },
+                {
+                  "op": "skip",
+                  "size": 8
+                },
+                {
+                  "op": "str",
+                  "id": "m_ActionEvents_{i}.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+                },
+                {
+                  "op": "skip",
+                  "size": 8
+                }
+              ]
+            },
+            {
+              "op": "str",
+              "id": "m_ActionEvents_{i}.m_ActionId"
+            },
+            {
+              "op": "str",
+              "id": "m_ActionEvents_{i}.m_ActionName"
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_DefaultControlScheme"
+        },
+        {
+          "op": "str",
+          "id": "m_DefaultActionMap"
+        },
+        {
+          "op": "skip",
+          "size": 16
+        }
+      ],
+      "script_path_id": 2704
+    },
+    {
+      "name": "PlayerInputManager",
+      "full_name": "UnityEngine.InputSystem.PlayerInputManager",
+      "subtype": "mb_playerinputmanager",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 16
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_PlayerJoinedEvent.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_PlayerJoinedEvent.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_PlayerJoinedEvent.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_PlayerJoinedEvent.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_PlayerLeftEvent.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_PlayerLeftEvent.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_PlayerLeftEvent.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_PlayerLeftEvent.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_JoinAction.m_Action.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_JoinAction.m_Action.m_ExpectedControlType"
+        },
+        {
+          "op": "str",
+          "id": "m_JoinAction.m_Action.m_Id"
+        },
+        {
+          "op": "str",
+          "id": "m_JoinAction.m_Action.m_Processors"
+        },
+        {
+          "op": "str",
+          "id": "m_JoinAction.m_Action.m_Interactions"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_JoinAction.m_Action.m_SingletonActionBindings_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_JoinAction.m_Action.m_SingletonActionBindings_{i}.m_Id"
+            },
+            {
+              "op": "str",
+              "id": "m_JoinAction.m_Action.m_SingletonActionBindings_{i}.m_Path"
+            },
+            {
+              "op": "str",
+              "id": "m_JoinAction.m_Action.m_SingletonActionBindings_{i}.m_Interactions"
+            },
+            {
+              "op": "str",
+              "id": "m_JoinAction.m_Action.m_SingletonActionBindings_{i}.m_Processors"
+            },
+            {
+              "op": "str",
+              "id": "m_JoinAction.m_Action.m_SingletonActionBindings_{i}.m_Groups"
+            },
+            {
+              "op": "str",
+              "id": "m_JoinAction.m_Action.m_SingletonActionBindings_{i}.m_Action"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 56
+        }
+      ],
+      "script_path_id": 2689
+    },
+    {
+      "name": "VirtualMouseInput",
+      "full_name": "UnityEngine.InputSystem.UI.VirtualMouseInput",
+      "subtype": "mb_virtualmouseinput",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 40
+        },
+        {
+          "op": "str",
+          "id": "m_StickAction.m_Action.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_StickAction.m_Action.m_ExpectedControlType"
+        },
+        {
+          "op": "str",
+          "id": "m_StickAction.m_Action.m_Id"
+        },
+        {
+          "op": "str",
+          "id": "m_StickAction.m_Action.m_Processors"
+        },
+        {
+          "op": "str",
+          "id": "m_StickAction.m_Action.m_Interactions"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_StickAction.m_Action.m_SingletonActionBindings_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_StickAction.m_Action.m_SingletonActionBindings_{i}.m_Id"
+            },
+            {
+              "op": "str",
+              "id": "m_StickAction.m_Action.m_SingletonActionBindings_{i}.m_Path"
+            },
+            {
+              "op": "str",
+              "id": "m_StickAction.m_Action.m_SingletonActionBindings_{i}.m_Interactions"
+            },
+            {
+              "op": "str",
+              "id": "m_StickAction.m_Action.m_SingletonActionBindings_{i}.m_Processors"
+            },
+            {
+              "op": "str",
+              "id": "m_StickAction.m_Action.m_SingletonActionBindings_{i}.m_Groups"
+            },
+            {
+              "op": "str",
+              "id": "m_StickAction.m_Action.m_SingletonActionBindings_{i}.m_Action"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 20
+        },
+        {
+          "op": "str",
+          "id": "m_LeftButtonAction.m_Action.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_LeftButtonAction.m_Action.m_ExpectedControlType"
+        },
+        {
+          "op": "str",
+          "id": "m_LeftButtonAction.m_Action.m_Id"
+        },
+        {
+          "op": "str",
+          "id": "m_LeftButtonAction.m_Action.m_Processors"
+        },
+        {
+          "op": "str",
+          "id": "m_LeftButtonAction.m_Action.m_Interactions"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_LeftButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_LeftButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Id"
+            },
+            {
+              "op": "str",
+              "id": "m_LeftButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Path"
+            },
+            {
+              "op": "str",
+              "id": "m_LeftButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Interactions"
+            },
+            {
+              "op": "str",
+              "id": "m_LeftButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Processors"
+            },
+            {
+              "op": "str",
+              "id": "m_LeftButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Groups"
+            },
+            {
+              "op": "str",
+              "id": "m_LeftButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Action"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 20
+        },
+        {
+          "op": "str",
+          "id": "m_MiddleButtonAction.m_Action.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_MiddleButtonAction.m_Action.m_ExpectedControlType"
+        },
+        {
+          "op": "str",
+          "id": "m_MiddleButtonAction.m_Action.m_Id"
+        },
+        {
+          "op": "str",
+          "id": "m_MiddleButtonAction.m_Action.m_Processors"
+        },
+        {
+          "op": "str",
+          "id": "m_MiddleButtonAction.m_Action.m_Interactions"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_MiddleButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_MiddleButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Id"
+            },
+            {
+              "op": "str",
+              "id": "m_MiddleButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Path"
+            },
+            {
+              "op": "str",
+              "id": "m_MiddleButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Interactions"
+            },
+            {
+              "op": "str",
+              "id": "m_MiddleButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Processors"
+            },
+            {
+              "op": "str",
+              "id": "m_MiddleButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Groups"
+            },
+            {
+              "op": "str",
+              "id": "m_MiddleButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Action"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 20
+        },
+        {
+          "op": "str",
+          "id": "m_RightButtonAction.m_Action.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_RightButtonAction.m_Action.m_ExpectedControlType"
+        },
+        {
+          "op": "str",
+          "id": "m_RightButtonAction.m_Action.m_Id"
+        },
+        {
+          "op": "str",
+          "id": "m_RightButtonAction.m_Action.m_Processors"
+        },
+        {
+          "op": "str",
+          "id": "m_RightButtonAction.m_Action.m_Interactions"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_RightButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_RightButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Id"
+            },
+            {
+              "op": "str",
+              "id": "m_RightButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Path"
+            },
+            {
+              "op": "str",
+              "id": "m_RightButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Interactions"
+            },
+            {
+              "op": "str",
+              "id": "m_RightButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Processors"
+            },
+            {
+              "op": "str",
+              "id": "m_RightButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Groups"
+            },
+            {
+              "op": "str",
+              "id": "m_RightButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Action"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 20
+        },
+        {
+          "op": "str",
+          "id": "m_ForwardButtonAction.m_Action.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_ForwardButtonAction.m_Action.m_ExpectedControlType"
+        },
+        {
+          "op": "str",
+          "id": "m_ForwardButtonAction.m_Action.m_Id"
+        },
+        {
+          "op": "str",
+          "id": "m_ForwardButtonAction.m_Action.m_Processors"
+        },
+        {
+          "op": "str",
+          "id": "m_ForwardButtonAction.m_Action.m_Interactions"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_ForwardButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_ForwardButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Id"
+            },
+            {
+              "op": "str",
+              "id": "m_ForwardButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Path"
+            },
+            {
+              "op": "str",
+              "id": "m_ForwardButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Interactions"
+            },
+            {
+              "op": "str",
+              "id": "m_ForwardButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Processors"
+            },
+            {
+              "op": "str",
+              "id": "m_ForwardButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Groups"
+            },
+            {
+              "op": "str",
+              "id": "m_ForwardButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Action"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 20
+        },
+        {
+          "op": "str",
+          "id": "m_BackButtonAction.m_Action.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_BackButtonAction.m_Action.m_ExpectedControlType"
+        },
+        {
+          "op": "str",
+          "id": "m_BackButtonAction.m_Action.m_Id"
+        },
+        {
+          "op": "str",
+          "id": "m_BackButtonAction.m_Action.m_Processors"
+        },
+        {
+          "op": "str",
+          "id": "m_BackButtonAction.m_Action.m_Interactions"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_BackButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_BackButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Id"
+            },
+            {
+              "op": "str",
+              "id": "m_BackButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Path"
+            },
+            {
+              "op": "str",
+              "id": "m_BackButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Interactions"
+            },
+            {
+              "op": "str",
+              "id": "m_BackButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Processors"
+            },
+            {
+              "op": "str",
+              "id": "m_BackButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Groups"
+            },
+            {
+              "op": "str",
+              "id": "m_BackButtonAction.m_Action.m_SingletonActionBindings_{i}.m_Action"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 20
+        },
+        {
+          "op": "str",
+          "id": "m_ScrollWheelAction.m_Action.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_ScrollWheelAction.m_Action.m_ExpectedControlType"
+        },
+        {
+          "op": "str",
+          "id": "m_ScrollWheelAction.m_Action.m_Id"
+        },
+        {
+          "op": "str",
+          "id": "m_ScrollWheelAction.m_Action.m_Processors"
+        },
+        {
+          "op": "str",
+          "id": "m_ScrollWheelAction.m_Action.m_Interactions"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_ScrollWheelAction.m_Action.m_SingletonActionBindings_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_ScrollWheelAction.m_Action.m_SingletonActionBindings_{i}.m_Id"
+            },
+            {
+              "op": "str",
+              "id": "m_ScrollWheelAction.m_Action.m_SingletonActionBindings_{i}.m_Path"
+            },
+            {
+              "op": "str",
+              "id": "m_ScrollWheelAction.m_Action.m_SingletonActionBindings_{i}.m_Interactions"
+            },
+            {
+              "op": "str",
+              "id": "m_ScrollWheelAction.m_Action.m_SingletonActionBindings_{i}.m_Processors"
+            },
+            {
+              "op": "str",
+              "id": "m_ScrollWheelAction.m_Action.m_SingletonActionBindings_{i}.m_Groups"
+            },
+            {
+              "op": "str",
+              "id": "m_ScrollWheelAction.m_Action.m_SingletonActionBindings_{i}.m_Action"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 16
+        }
+      ],
+      "script_path_id": 1816
+    },
+    {
+      "name": "TrackedPoseDriver",
+      "full_name": "UnityEngine.InputSystem.XR.TrackedPoseDriver",
+      "subtype": "mb_trackedposedriver",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 16
+        },
+        {
+          "op": "str",
+          "id": "m_PositionInput.m_Action.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_PositionInput.m_Action.m_ExpectedControlType"
+        },
+        {
+          "op": "str",
+          "id": "m_PositionInput.m_Action.m_Id"
+        },
+        {
+          "op": "str",
+          "id": "m_PositionInput.m_Action.m_Processors"
+        },
+        {
+          "op": "str",
+          "id": "m_PositionInput.m_Action.m_Interactions"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_PositionInput.m_Action.m_SingletonActionBindings_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_PositionInput.m_Action.m_SingletonActionBindings_{i}.m_Id"
+            },
+            {
+              "op": "str",
+              "id": "m_PositionInput.m_Action.m_SingletonActionBindings_{i}.m_Path"
+            },
+            {
+              "op": "str",
+              "id": "m_PositionInput.m_Action.m_SingletonActionBindings_{i}.m_Interactions"
+            },
+            {
+              "op": "str",
+              "id": "m_PositionInput.m_Action.m_SingletonActionBindings_{i}.m_Processors"
+            },
+            {
+              "op": "str",
+              "id": "m_PositionInput.m_Action.m_SingletonActionBindings_{i}.m_Groups"
+            },
+            {
+              "op": "str",
+              "id": "m_PositionInput.m_Action.m_SingletonActionBindings_{i}.m_Action"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 20
+        },
+        {
+          "op": "str",
+          "id": "m_RotationInput.m_Action.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_RotationInput.m_Action.m_ExpectedControlType"
+        },
+        {
+          "op": "str",
+          "id": "m_RotationInput.m_Action.m_Id"
+        },
+        {
+          "op": "str",
+          "id": "m_RotationInput.m_Action.m_Processors"
+        },
+        {
+          "op": "str",
+          "id": "m_RotationInput.m_Action.m_Interactions"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_RotationInput.m_Action.m_SingletonActionBindings_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_RotationInput.m_Action.m_SingletonActionBindings_{i}.m_Id"
+            },
+            {
+              "op": "str",
+              "id": "m_RotationInput.m_Action.m_SingletonActionBindings_{i}.m_Path"
+            },
+            {
+              "op": "str",
+              "id": "m_RotationInput.m_Action.m_SingletonActionBindings_{i}.m_Interactions"
+            },
+            {
+              "op": "str",
+              "id": "m_RotationInput.m_Action.m_SingletonActionBindings_{i}.m_Processors"
+            },
+            {
+              "op": "str",
+              "id": "m_RotationInput.m_Action.m_SingletonActionBindings_{i}.m_Groups"
+            },
+            {
+              "op": "str",
+              "id": "m_RotationInput.m_Action.m_SingletonActionBindings_{i}.m_Action"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 20
+        },
+        {
+          "op": "str",
+          "id": "m_TrackingStateInput.m_Action.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_TrackingStateInput.m_Action.m_ExpectedControlType"
+        },
+        {
+          "op": "str",
+          "id": "m_TrackingStateInput.m_Action.m_Id"
+        },
+        {
+          "op": "str",
+          "id": "m_TrackingStateInput.m_Action.m_Processors"
+        },
+        {
+          "op": "str",
+          "id": "m_TrackingStateInput.m_Action.m_Interactions"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_TrackingStateInput.m_Action.m_SingletonActionBindings_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_TrackingStateInput.m_Action.m_SingletonActionBindings_{i}.m_Id"
+            },
+            {
+              "op": "str",
+              "id": "m_TrackingStateInput.m_Action.m_SingletonActionBindings_{i}.m_Path"
+            },
+            {
+              "op": "str",
+              "id": "m_TrackingStateInput.m_Action.m_SingletonActionBindings_{i}.m_Interactions"
+            },
+            {
+              "op": "str",
+              "id": "m_TrackingStateInput.m_Action.m_SingletonActionBindings_{i}.m_Processors"
+            },
+            {
+              "op": "str",
+              "id": "m_TrackingStateInput.m_Action.m_SingletonActionBindings_{i}.m_Groups"
+            },
+            {
+              "op": "str",
+              "id": "m_TrackingStateInput.m_Action.m_SingletonActionBindings_{i}.m_Action"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 16
+        },
+        {
+          "op": "str",
+          "id": "m_PositionAction.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_PositionAction.m_ExpectedControlType"
+        },
+        {
+          "op": "str",
+          "id": "m_PositionAction.m_Id"
+        },
+        {
+          "op": "str",
+          "id": "m_PositionAction.m_Processors"
+        },
+        {
+          "op": "str",
+          "id": "m_PositionAction.m_Interactions"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_PositionAction.m_SingletonActionBindings_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_PositionAction.m_SingletonActionBindings_{i}.m_Id"
+            },
+            {
+              "op": "str",
+              "id": "m_PositionAction.m_SingletonActionBindings_{i}.m_Path"
+            },
+            {
+              "op": "str",
+              "id": "m_PositionAction.m_SingletonActionBindings_{i}.m_Interactions"
+            },
+            {
+              "op": "str",
+              "id": "m_PositionAction.m_SingletonActionBindings_{i}.m_Processors"
+            },
+            {
+              "op": "str",
+              "id": "m_PositionAction.m_SingletonActionBindings_{i}.m_Groups"
+            },
+            {
+              "op": "str",
+              "id": "m_PositionAction.m_SingletonActionBindings_{i}.m_Action"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_RotationAction.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_RotationAction.m_ExpectedControlType"
+        },
+        {
+          "op": "str",
+          "id": "m_RotationAction.m_Id"
+        },
+        {
+          "op": "str",
+          "id": "m_RotationAction.m_Processors"
+        },
+        {
+          "op": "str",
+          "id": "m_RotationAction.m_Interactions"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_RotationAction.m_SingletonActionBindings_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_RotationAction.m_SingletonActionBindings_{i}.m_Id"
+            },
+            {
+              "op": "str",
+              "id": "m_RotationAction.m_SingletonActionBindings_{i}.m_Path"
+            },
+            {
+              "op": "str",
+              "id": "m_RotationAction.m_SingletonActionBindings_{i}.m_Interactions"
+            },
+            {
+              "op": "str",
+              "id": "m_RotationAction.m_SingletonActionBindings_{i}.m_Processors"
+            },
+            {
+              "op": "str",
+              "id": "m_RotationAction.m_SingletonActionBindings_{i}.m_Groups"
+            },
+            {
+              "op": "str",
+              "id": "m_RotationAction.m_SingletonActionBindings_{i}.m_Action"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 4
+        }
+      ],
+      "script_path_id": 5305
+    },
+    {
+      "name": "PlayerConnection",
+      "full_name": "UnityEngine.Networking.PlayerConnection.PlayerConnection",
+      "subtype": "mb_playerconnection",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_PlayerEditorConnectionEvents.m_MessageTypeSubscribers_{i}.m_messageTypeId"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                },
+                {
+                  "op": "str",
+                  "id": "m_PlayerEditorConnectionEvents.m_MessageTypeSubscribers_{i}.messageCallback.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+                },
+                {
+                  "op": "str",
+                  "id": "m_PlayerEditorConnectionEvents.m_MessageTypeSubscribers_{i}.messageCallback.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+                },
+                {
+                  "op": "skip",
+                  "size": 16
+                },
+                {
+                  "op": "str",
+                  "id": "m_PlayerEditorConnectionEvents.m_MessageTypeSubscribers_{i}.messageCallback.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+                },
+                {
+                  "op": "skip",
+                  "size": 8
+                },
+                {
+                  "op": "str",
+                  "id": "m_PlayerEditorConnectionEvents.m_MessageTypeSubscribers_{i}.messageCallback.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+                },
+                {
+                  "op": "skip",
+                  "size": 8
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_PlayerEditorConnectionEvents.connectionEvent.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_PlayerEditorConnectionEvents.connectionEvent.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_PlayerEditorConnectionEvents.connectionEvent.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_PlayerEditorConnectionEvents.connectionEvent.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_PlayerEditorConnectionEvents.disconnectionEvent.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_PlayerEditorConnectionEvents.disconnectionEvent.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_PlayerEditorConnectionEvents.disconnectionEvent.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_PlayerEditorConnectionEvents.disconnectionEvent.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ProbeVolumePerSceneData",
+      "full_name": "UnityEngine.Rendering.ProbeVolumePerSceneData",
+      "subtype": "mb_probevolumeperscenedata",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "str",
+          "id": "sceneGUID"
+        },
+        {
+          "op": "skip",
+          "size": 36
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "obsoleteSerializedScenarios_{i}.scenario"
+            },
+            {
+              "op": "skip",
+              "size": 28
+            }
+          ]
+        }
+      ],
+      "script_path_id": 4600
+    },
+    {
+      "name": "DebugUIHandlerCanvas",
+      "full_name": "UnityEngine.Rendering.UI.DebugUIHandlerCanvas",
+      "subtype": "mb_debuguihandlercanvas",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "prefabs_{i}.type"
+            },
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        }
+      ],
+      "script_path_id": 3280
+    },
+    {
+      "name": "RenderObjects",
+      "full_name": "UnityEngine.Rendering.Universal.RenderObjects",
+      "subtype": "mb_renderobjects",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "settings.passTag"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "settings.filterSettings.PassNames_{i}"
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 100
+        }
+      ],
+      "script_path_id": 2959
+    },
+    {
+      "name": "Renderer2DData",
+      "full_name": "UnityEngine.Rendering.Universal.Renderer2DData",
+      "subtype": "mb_renderer2ddata",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 108
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 28
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_LightBlendStyles_{i}.name"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 36
+        }
+      ],
+      "script_path_id": 548
+    },
+    {
+      "name": "RuntimeTextSettings",
+      "full_name": "UnityEngine.RuntimeTextSettings",
+      "subtype": "mb_runtimetextsettings",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_Version"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "str",
+          "id": "m_DefaultFontAssetPath"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 16
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "str",
+          "id": "m_DefaultSpriteAssetPath"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 16
+        },
+        {
+          "op": "str",
+          "id": "m_StyleSheetsResourcePath"
+        },
+        {
+          "op": "str",
+          "id": "m_DefaultColorGradientPresetsPath"
+        },
+        {
+          "op": "skip",
+          "size": 44
+        }
+      ]
+    },
+    {
+      "name": "FontAsset",
+      "full_name": "UnityEngine.TextCore.Text.FontAsset",
+      "subtype": "mb_fontasset",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_Version"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "str",
+          "id": "m_SourceFontFileGUID"
+        },
+        {
+          "op": "str",
+          "id": "m_fontAssetCreationEditorSettings.sourceFontFileGUID"
+        },
+        {
+          "op": "skip",
+          "size": 36
+        },
+        {
+          "op": "str",
+          "id": "m_fontAssetCreationEditorSettings.characterSequence"
+        },
+        {
+          "op": "str",
+          "id": "m_fontAssetCreationEditorSettings.referencedFontAssetGUID"
+        },
+        {
+          "op": "str",
+          "id": "m_fontAssetCreationEditorSettings.referencedTextAssetGUID"
+        },
+        {
+          "op": "skip",
+          "size": 28
+        },
+        {
+          "op": "str",
+          "id": "m_SourceFontFilePath"
+        },
+        {
+          "op": "skip",
+          "size": 16
+        },
+        {
+          "op": "str",
+          "id": "m_FaceInfo.m_FamilyName"
+        },
+        {
+          "op": "str",
+          "id": "m_FaceInfo.m_StyleName"
+        },
+        {
+          "op": "skip",
+          "size": 72
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 52
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 16
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 32
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 16
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 16
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "skip",
+              "size": 4
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 44
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 24
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 24
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 24
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 24
+        }
+      ]
+    },
+    {
+      "name": "SpriteAsset",
+      "full_name": "UnityEngine.TextCore.Text.SpriteAsset",
+      "subtype": "mb_spriteasset",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_Version"
+        },
+        {
+          "op": "skip",
+          "size": 16
+        },
+        {
+          "op": "str",
+          "id": "m_FaceInfo.m_FamilyName"
+        },
+        {
+          "op": "str",
+          "id": "m_FaceInfo.m_StyleName"
+        },
+        {
+          "op": "skip",
+          "size": 84
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_SpriteCharacterTable_{i}.m_Name"
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 64
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TextAsset",
+      "full_name": "UnityEngine.TextCore.Text.TextAsset",
+      "subtype": "mb_textasset",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_Version"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ]
+    },
+    {
+      "name": "TextSettings",
+      "full_name": "UnityEngine.TextCore.Text.TextSettings",
+      "subtype": "mb_textsettings",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_Version"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "str",
+          "id": "m_DefaultFontAssetPath"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 16
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "str",
+          "id": "m_DefaultSpriteAssetPath"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 16
+        },
+        {
+          "op": "str",
+          "id": "m_StyleSheetsResourcePath"
+        },
+        {
+          "op": "str",
+          "id": "m_DefaultColorGradientPresetsPath"
+        },
+        {
+          "op": "skip",
+          "size": 44
+        }
+      ]
+    },
+    {
+      "name": "TextStyleSheet",
+      "full_name": "UnityEngine.TextCore.Text.TextStyleSheet",
+      "subtype": "mb_textstylesheet",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_StyleList_{i}.m_Name"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "str",
+              "id": "m_StyleList_{i}.m_OpeningDefinition"
+            },
+            {
+              "op": "str",
+              "id": "m_StyleList_{i}.m_ClosingDefinition"
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SignalReceiver",
+      "full_name": "UnityEngine.Timeline.SignalReceiver",
+      "subtype": "mb_signalreceiver",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                },
+                {
+                  "op": "str",
+                  "id": "m_Events.m_Events_{i}.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+                },
+                {
+                  "op": "str",
+                  "id": "m_Events.m_Events_{i}.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+                },
+                {
+                  "op": "skip",
+                  "size": 16
+                },
+                {
+                  "op": "str",
+                  "id": "m_Events.m_Events_{i}.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+                },
+                {
+                  "op": "skip",
+                  "size": 8
+                },
+                {
+                  "op": "str",
+                  "id": "m_Events.m_Events_{i}.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+                },
+                {
+                  "op": "skip",
+                  "size": 8
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "script_path_id": 6261
+    },
+    {
+      "name": "TrackAsset",
+      "full_name": "UnityEngine.Timeline.TrackAsset",
+      "subtype": "mb_trackasset",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 24
+        },
+        {
+          "op": "str",
+          "id": "m_CustomPlayableFullTypename"
+        },
+        {
+          "op": "skip",
+          "size": 24
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        }
+      ],
+      "script_path_id": 1604
+    },
+    {
+      "name": "Bone",
+      "full_name": "UnityEngine.U2D.Animation.Bone",
+      "subtype": "mb_bone",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_Guid"
+        }
+      ],
+      "script_path_id": 5145
+    },
+    {
+      "name": "SkeletonAsset",
+      "full_name": "UnityEngine.U2D.Animation.SkeletonAsset",
+      "subtype": "mb_skeletonasset",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_SpriteBones_{i}.m_Name"
+            },
+            {
+              "op": "str",
+              "id": "m_SpriteBones_{i}.m_Guid"
+            },
+            {
+              "op": "skip",
+              "size": 40
+            }
+          ]
+        }
+      ],
+      "script_path_id": 6464
+    },
+    {
+      "name": "SpriteLibrary",
+      "full_name": "UnityEngine.U2D.Animation.SpriteLibrary",
+      "subtype": "mb_spritelibrary",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_Library_{i}.m_Name"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "str",
+                  "id": "m_Library_{i}.m_CategoryList_{i}.m_Name"
+                },
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 5297
+    },
+    {
+      "name": "SpriteLibraryAsset",
+      "full_name": "UnityEngine.U2D.Animation.SpriteLibraryAsset",
+      "subtype": "mb_spritelibraryasset",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_Labels_{i}.m_Name"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "str",
+                  "id": "m_Labels_{i}.m_CategoryList_{i}.m_Name"
+                },
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 2518
+    },
+    {
+      "name": "SpriteLibrarySourceAsset",
+      "full_name": "UnityEngine.U2D.Animation.SpriteLibrarySourceAsset",
+      "subtype": "mb_spritelibrarysourceasset",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_Library_{i}.m_Name"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "str",
+                  "id": "m_Library_{i}.m_CategoryList_{i}.m_Name"
+                },
+                {
+                  "op": "skip",
+                  "size": 16
+                }
+              ]
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "str",
+                  "id": "m_Library_{i}.m_OverrideEntries_{i}.m_Name"
+                },
+                {
+                  "op": "skip",
+                  "size": 32
+                }
+              ]
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "str",
+          "id": "m_PrimaryLibraryGUID"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 4536
+    },
+    {
+      "name": "Button",
+      "full_name": "UnityEngine.UI.Button",
+      "subtype": "mb_button",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 196
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_NormalTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_HighlightedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_PressedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_SelectedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_DisabledTrigger"
+        },
+        {
+          "op": "skip",
+          "size": 16
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnClick.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnClick.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnClick.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnClick.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        }
+      ],
+      "script_path_id": 2136
+    },
+    {
+      "name": "Dropdown",
+      "full_name": "UnityEngine.UI.Dropdown",
+      "subtype": "mb_dropdown",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 196
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_NormalTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_HighlightedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_PressedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_SelectedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_DisabledTrigger"
+        },
+        {
+          "op": "skip",
+          "size": 80
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "m_Options.m_Options_{i}.m_Text"
+            },
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 4
+        }
+      ],
+      "script_path_id": 451
+    },
+    {
+      "name": "Image",
+      "full_name": "UnityEngine.UI.Image",
+      "subtype": "mb_image",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 52
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 48
+        }
+      ],
+      "script_path_id": 6945
+    },
+    {
+      "name": "MaskableGraphic",
+      "full_name": "UnityEngine.UI.MaskableGraphic",
+      "subtype": "mb_maskablegraphic",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 52
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        }
+      ],
+      "script_path_id": 4157
+    },
+    {
+      "name": "RawImage",
+      "full_name": "UnityEngine.UI.RawImage",
+      "subtype": "mb_rawimage",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 52
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 28
+        }
+      ],
+      "script_path_id": 594
+    },
+    {
+      "name": "ScrollRect",
+      "full_name": "UnityEngine.UI.ScrollRect",
+      "subtype": "mb_scrollrect",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 92
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        }
+      ],
+      "script_path_id": 781
+    },
+    {
+      "name": "Scrollbar",
+      "full_name": "UnityEngine.UI.Scrollbar",
+      "subtype": "mb_scrollbar",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 196
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_NormalTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_HighlightedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_PressedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_SelectedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_DisabledTrigger"
+        },
+        {
+          "op": "skip",
+          "size": 44
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        }
+      ],
+      "script_path_id": 1169
+    },
+    {
+      "name": "Selectable",
+      "full_name": "UnityEngine.UI.Selectable",
+      "subtype": "mb_selectable",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 196
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_NormalTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_HighlightedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_PressedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_SelectedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_DisabledTrigger"
+        },
+        {
+          "op": "skip",
+          "size": 16
+        }
+      ],
+      "script_path_id": 3399
+    },
+    {
+      "name": "Slider",
+      "full_name": "UnityEngine.UI.Slider",
+      "subtype": "mb_slider",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 196
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_NormalTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_HighlightedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_PressedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_SelectedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_DisabledTrigger"
+        },
+        {
+          "op": "skip",
+          "size": 60
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnValueChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        }
+      ],
+      "script_path_id": 2846
+    },
+    {
+      "name": "Text",
+      "full_name": "UnityEngine.UI.Text",
+      "subtype": "mb_text",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 52
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "m_OnCullStateChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 56
+        },
+        {
+          "op": "str",
+          "id": "m_Text"
+        }
+      ],
+      "script_path_id": 2619
+    },
+    {
+      "name": "Toggle",
+      "full_name": "UnityEngine.UI.Toggle",
+      "subtype": "mb_toggle",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 196
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_NormalTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_HighlightedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_PressedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_SelectedTrigger"
+        },
+        {
+          "op": "str",
+          "id": "m_AnimationTriggers.m_DisabledTrigger"
+        },
+        {
+          "op": "skip",
+          "size": 44
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "onValueChanged.m_PersistentCalls.m_Calls_{i}.m_TargetAssemblyTypeName"
+            },
+            {
+              "op": "str",
+              "id": "onValueChanged.m_PersistentCalls.m_Calls_{i}.m_MethodName"
+            },
+            {
+              "op": "skip",
+              "size": 16
+            },
+            {
+              "op": "str",
+              "id": "onValueChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_ObjectArgumentAssemblyTypeName"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            },
+            {
+              "op": "str",
+              "id": "onValueChanged.m_PersistentCalls.m_Calls_{i}.m_Arguments.m_StringArgument"
+            },
+            {
+              "op": "skip",
+              "size": 8
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 4
+        }
+      ],
+      "script_path_id": 3982
+    },
+    {
+      "name": "PanelTextSettings",
+      "full_name": "UnityEngine.UIElements.PanelTextSettings",
+      "subtype": "mb_paneltextsettings",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_Version"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "str",
+          "id": "m_DefaultFontAssetPath"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 16
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "str",
+          "id": "m_DefaultSpriteAssetPath"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 16
+        },
+        {
+          "op": "str",
+          "id": "m_StyleSheetsResourcePath"
+        },
+        {
+          "op": "str",
+          "id": "m_DefaultColorGradientPresetsPath"
+        },
+        {
+          "op": "skip",
+          "size": 44
+        }
+      ]
+    },
+    {
+      "name": "URPCameraBinder",
+      "full_name": "UnityEngine.VFX.Utility.URPCameraBinder",
+      "subtype": "mb_urpcamerabinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 12
+        },
+        {
+          "op": "str",
+          "id": "CameraProperty.m_Name"
+        }
+      ],
+      "script_path_id": 2540
+    },
+    {
+      "name": "VFXAudioSpectrumBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXAudioSpectrumBinder",
+      "subtype": "mb_vfxaudiospectrumbinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_CountProperty.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "m_TextureProperty.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 24
+        }
+      ],
+      "script_path_id": 2533
+    },
+    {
+      "name": "VFXEnabledBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXEnabledBinder",
+      "subtype": "mb_vfxenabledbinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_Property.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 3986
+    },
+    {
+      "name": "VFXHierarchyAttributeMapBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXHierarchyAttributeMapBinder",
+      "subtype": "mb_vfxhierarchyattributemapbinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_BoneCount.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "m_PositionMap.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "m_TargetPositionMap.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "m_RadiusPositionMap.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 24
+        }
+      ],
+      "script_path_id": 5341
+    },
+    {
+      "name": "VFXInputAxisBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXInputAxisBinder",
+      "subtype": "mb_vfxinputaxisbinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_AxisProperty.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "AxisName"
+        },
+        {
+          "op": "skip",
+          "size": 8
+        }
+      ],
+      "script_path_id": 6746
+    },
+    {
+      "name": "VFXInputButtonBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXInputButtonBinder",
+      "subtype": "mb_vfxinputbuttonbinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_ButtonProperty.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "m_ButtonSmoothProperty.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "ButtonName"
+        },
+        {
+          "op": "skip",
+          "size": 8
+        }
+      ],
+      "script_path_id": 1949
+    },
+    {
+      "name": "VFXInputKeyBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXInputKeyBinder",
+      "subtype": "mb_vfxinputkeybinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_KeyProperty.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "m_KeySmoothProperty.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 1441
+    },
+    {
+      "name": "VFXInputMouseBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXInputMouseBinder",
+      "subtype": "mb_vfxinputmousebinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_MouseLeftClickProperty.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "m_MouseRightClickProperty.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "m_PositionProperty.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "m_VelocityProperty.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 28
+        }
+      ],
+      "script_path_id": 3331
+    },
+    {
+      "name": "VFXInputTouchBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXInputTouchBinder",
+      "subtype": "mb_vfxinputtouchbinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_TouchEnabledProperty.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "m_Parameter.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "m_VelocityParameter.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 24
+        }
+      ],
+      "script_path_id": 1031
+    },
+    {
+      "name": "VFXLightBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXLightBinder",
+      "subtype": "mb_vfxlightbinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_ColorProperty.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "m_BrightnessProperty.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "m_RadiusProperty.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 24
+        }
+      ],
+      "script_path_id": 3929
+    },
+    {
+      "name": "VFXMultiplePositionBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXMultiplePositionBinder",
+      "subtype": "mb_vfxmultiplepositionbinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "PositionMapProperty.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "PositionCountProperty.m_Name"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 12
+            }
+          ]
+        },
+        {
+          "op": "skip",
+          "size": 4
+        }
+      ],
+      "script_path_id": 385
+    },
+    {
+      "name": "VFXOutputEventAbstractHandler",
+      "full_name": "UnityEngine.VFX.Utility.VFXOutputEventAbstractHandler",
+      "subtype": "mb_vfxoutputeventabstracthandler",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "outputEvent.m_Name"
+        }
+      ],
+      "script_path_id": 3335
+    },
+    {
+      "name": "VFXPlaneBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXPlaneBinder",
+      "subtype": "mb_vfxplanebinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_Property.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 5031
+    },
+    {
+      "name": "VFXPositionBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXPositionBinder",
+      "subtype": "mb_vfxpositionbinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_Property.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 300
+    },
+    {
+      "name": "VFXPreviousPositionBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXPreviousPositionBinder",
+      "subtype": "mb_vfxpreviouspositionbinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_Property.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 1015
+    },
+    {
+      "name": "VFXRaycastBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXRaycastBinder",
+      "subtype": "mb_vfxraycastbinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_TargetPosition.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "m_TargetNormal.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "m_TargetHit.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 36
+        }
+      ],
+      "script_path_id": 5805
+    },
+    {
+      "name": "VFXTerrainBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXTerrainBinder",
+      "subtype": "mb_vfxterrainbinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_Property.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 1332
+    },
+    {
+      "name": "VFXTransformBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXTransformBinder",
+      "subtype": "mb_vfxtransformbinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_Property.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 3532
+    },
+    {
+      "name": "VFXUIDropdownBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXUIDropdownBinder",
+      "subtype": "mb_vfxuidropdownbinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "m_Property.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 730
+    },
+    {
+      "name": "VFXVelocityBinder",
+      "full_name": "UnityEngine.VFX.Utility.VFXVelocityBinder",
+      "subtype": "mb_vfxvelocitybinder",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "m_Property.m_Name"
+        },
+        {
+          "op": "skip",
+          "size": 12
+        }
+      ],
+      "script_path_id": 5902
+    },
+    {
+      "name": "VisualEffectControlClip",
+      "full_name": "UnityEngine.VFX.VisualEffectControlClip",
+      "subtype": "mb_visualeffectcontrolclip",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 24
+        },
+        {
+          "op": "str",
+          "id": "prewarm.eventName.m_Name"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 28
+            },
+            {
+              "op": "str",
+              "id": "clipEvents_{i}.enter.name.m_Name"
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "str",
+                  "id": "clipEvents_{i}.enter.eventAttributes.content_{i}.id.m_Name"
+                }
+              ]
+            },
+            {
+              "op": "skip",
+              "size": 12
+            },
+            {
+              "op": "str",
+              "id": "clipEvents_{i}.exit.name.m_Name"
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "str",
+                  "id": "clipEvents_{i}.exit.eventAttributes.content_{i}.id.m_Name"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "skip",
+              "size": 28
+            },
+            {
+              "op": "str",
+              "id": "singleEvents_{i}.name.m_Name"
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "str",
+                  "id": "singleEvents_{i}.eventAttributes.content_{i}.id.m_Name"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "script_path_id": 1970
+    },
+    {
+      "name": "VisualEffectActivationClip",
+      "full_name": "VisualEffectActivationClip",
+      "subtype": "mb_visualeffectactivationclip",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "activationBehavior.onClipEnter.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "activationBehavior.onClipExit.m_Name"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "activationBehavior.clipEnterEventAttributes_{i}.attribute.m_Name"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "activationBehavior.clipExitEventAttributes_{i}.attribute.m_Name"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "script_path_id": 6122
+    },
+    {
+      "name": "VisualEffectCustomActivationClip",
+      "full_name": "VisualEffectCustomActivationClip",
+      "subtype": "mb_visualeffectcustomactivationclip",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "skip",
+          "size": 4
+        },
+        {
+          "op": "str",
+          "id": "activationBehavior.onClipEnter.m_Name"
+        },
+        {
+          "op": "str",
+          "id": "activationBehavior.onClipExit.m_Name"
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "activationBehavior.clipEnterEventAttributes_{i}.attribute.m_Name"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "activationBehavior.clipExitEventAttributes_{i}.attribute.m_Name"
+            },
+            {
+              "op": "skip",
+              "size": 4
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "script_path_id": 308
+    },
+    {
+      "name": "MonoBehaviourContainer",
+      "full_name": "tbapi.MonoBehaviourContainer",
+      "subtype": "mb_monobehaviourcontainer",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "_propertyList_{i}._typeName"
+            },
+            {
+              "op": "str",
+              "id": "_propertyList_{i}._namespace"
+            },
+            {
+              "op": "str",
+              "id": "_propertyList_{i}._assemblyName"
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                },
+                {
+                  "op": "str",
+                  "id": "_propertyList_{i}._componentList_{i}._treePath"
+                },
+                {
+                  "op": "skip",
+                  "size": 4
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "script_path_id": 6331
+    },
+    {
+      "name": "TBlayoutButtonIdentifier",
+      "full_name": "tbapi.TBlayoutButtonIdentifier",
+      "subtype": "mb_tblayoutbuttonidentifier",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_identifier"
+        }
+      ],
+      "script_path_id": 4932
+    },
+    {
+      "name": "TBlayoutIdentifier",
+      "full_name": "tbapi.TBlayoutIdentifier",
+      "subtype": "mb_tblayoutidentifier",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_identifier"
+        }
+      ],
+      "script_path_id": 2520
+    },
+    {
+      "name": "TBlayoutImageIdentifier",
+      "full_name": "tbapi.TBlayoutImageIdentifier",
+      "subtype": "mb_tblayoutimageidentifier",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_identifier"
+        }
+      ],
+      "script_path_id": 3805
+    },
+    {
+      "name": "TBlayoutInputFieldIdentifier",
+      "full_name": "tbapi.TBlayoutInputFieldIdentifier",
+      "subtype": "mb_tblayoutinputfieldidentifier",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_identifier"
+        }
+      ],
+      "script_path_id": 2816
+    },
+    {
+      "name": "TBlayoutRawImageIdentifier",
+      "full_name": "tbapi.TBlayoutRawImageIdentifier",
+      "subtype": "mb_tblayoutrawimageidentifier",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_identifier"
+        }
+      ],
+      "script_path_id": 5903
+    },
+    {
+      "name": "TBlayoutSliderIdentifier",
+      "full_name": "tbapi.TBlayoutSliderIdentifier",
+      "subtype": "mb_tblayoutslideridentifier",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_identifier"
+        }
+      ],
+      "script_path_id": 1554
+    },
+    {
+      "name": "TBlayoutTextMeshIdentifier",
+      "full_name": "tbapi.TBlayoutTextMeshIdentifier",
+      "subtype": "mb_tblayouttextmeshidentifier",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_identifier"
+        }
+      ],
+      "script_path_id": 4037
+    },
+    {
+      "name": "TBlayoutToggleIdentifier",
+      "full_name": "tbapi.TBlayoutToggleIdentifier",
+      "subtype": "mb_tblayouttoggleidentifier",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "str",
+          "id": "_identifier"
+        }
+      ],
+      "script_path_id": 2008
+    },
+    {
+      "name": "UITweenGroup",
+      "full_name": "tbapi.UITweenGroup",
+      "subtype": "mb_uitweengroup",
+      "tail": 0,
+      "fields": [
+        {
+          "op": "list",
+          "elem": [
+            {
+              "op": "str",
+              "id": "tweenContainers_{i}.groupID"
+            },
+            {
+              "op": "list",
+              "elem": [
+                {
+                  "op": "skip",
+                  "size": 12
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "script_path_id": 3870
+    }
+  ]
+}

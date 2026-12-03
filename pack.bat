@@ -33,7 +33,7 @@ if not exist "data" mkdir "data"
 if not exist "data\text.csv" (
     echo.
     echo data\text.csv not found. Extracting text from raw\...
-    python tools\sp_tool.py export --raw raw --index build\index.sqlite --type text -o data\text.csv --qtable SelfCallName,CorpAdventure,CorpLiveCostume,LiveStage,Music,CorpFundingCommand,CorpSponsorPertner
+    python tools\sp_tool.py export --raw raw --index build\index.sqlite --type text -o data\text.csv --qtable SelfCallName,CorpAdventure,CorpLiveCostume,LiveStage,Music,CorpFundingCommand,CorpSponsorPertner,CorpEndingCredits,CorpBestEndCredits,CorpBestEndNames,CorpBestEndMusicCreators,Character,CorpAuditionUnitGuideline,CorpCashFlowSimple,CorpCostumeCategory,CorpFacilitySaveAdventureRead,CorpFanClass,CorpHistoryComplaintEvaluation,CorpHistoryOverallEvaluation,CorpLiveResult,CorpParameterType,LiveCheering,LiveDifficulty,LiveIncite,Lyric,LyricsMelodyBlock,SuccessGoOut --mb MonitorTextClip,LiveLyricsBlockTrack,ManagedText
     if errorlevel 1 goto :fail
     echo.
     echo ==================================================
@@ -74,6 +74,13 @@ if errorlevel 1 goto :fail
 echo Importing from data\ into build\romfs...
 python tools\sp_tool.py import --raw raw --index build\index.sqlite -i data -o build --cache build\build_cache.json --not-check-pronoun
 if errorlevel 1 goto :fail
+
+if exist "data\metadata.csv" if exist "raw\romfs\Data\Managed\Metadata\global-metadata.dat" (
+    echo Patching global-metadata.dat from data\metadata.csv...
+    if not exist "build\romfs\Data\Managed\Metadata" mkdir "build\romfs\Data\Managed\Metadata"
+    python tools\patch_tool.py -b "raw\romfs\Data\Managed\Metadata\global-metadata.dat" -o "build\romfs\Data\Managed\Metadata\global-metadata.dat" -c "data\metadata.csv"
+    if errorlevel 1 goto :fail
+)
 
 echo.
 echo ==================================================

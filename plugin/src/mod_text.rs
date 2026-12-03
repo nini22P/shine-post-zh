@@ -41,18 +41,21 @@ impl TextOverrides {
         }
     }
 
-    pub fn scan_dir(&mut self, dir: &str) {
-        let mut files: Vec<(String, String)> = Vec::new();
+    /// Scan `dir` recursively, filter out CSVs without the required header,
+    /// merge matching CSVs in filename order, and return the names of used CSVs.
+    pub fn scan_dir(&mut self, dir: &str) -> Vec<String> {
+        let mut files: Vec<(String, String, String)> = Vec::new();
         collect_csv_files(dir, &mut files);
-        files.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
-        for (_, full) in files {
+        files.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.2.cmp(&b.2)));
+        let mut used = Vec::new();
+        for (_, name, full) in files {
             if let Some(bytes) = fs::read_file(&full) {
-                if !self.load_csv(&bytes) {
-                    let msg = format!("[Shine Post Plugin] skip invalid csv (bad header): {full}\n");
-                    rtld::debug_log(&msg);
+                if self.load_csv(&bytes) {
+                    used.push(name);
                 }
             }
         }
+        used
     }
 
     /// Zero-copy streaming parser for translation CSVs.
@@ -170,16 +173,16 @@ struct CsvColumns {
     translation: usize,
 }
 
-fn collect_csv_files(dir: &str, out: &mut Vec<(String, String)>) {
+pub(crate) fn collect_csv_files(dir: &str, out: &mut Vec<(String, String, String)>) {
     let entries = fs::list_dir(dir);
     for (name, is_dir) in entries {
         let full = format!("{dir}/{name}");
         if is_dir {
             collect_csv_files(&full, out);
         } else if name.ends_with(".csv") || name.ends_with(".CSV") {
-            let mut key = name;
+            let mut key = name.clone();
             key.make_ascii_lowercase();
-            out.push((key, full));
+            out.push((key, name, full));
         }
     }
 }
@@ -224,19 +227,19 @@ fn parse_row_col(s: &str) -> Option<(u32, u32)> {
 }
 
 #[derive(Copy, Clone)]
-struct RawField<'a> {
-    slice: &'a [u8],
-    quoted: bool,
+pub(crate) struct RawField<'a> {
+    pub(crate) slice: &'a [u8],
+    pub(crate) quoted: bool,
 }
 
 impl<'a> RawField<'a> {
     #[inline]
-    fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.slice.is_empty()
     }
 
     /// Returns a `&str` without allocating if there are no escaped `""` pairs.
-    fn decode_into<'b>(&self, scratch: &'b mut Vec<u8>) -> Option<&'b str>
+    pub(crate) fn decode_into<'b>(&self, scratch: &'b mut Vec<u8>) -> Option<&'b str>
     where
         'a: 'b,
     {
@@ -258,14 +261,14 @@ impl<'a> RawField<'a> {
     }
 }
 
-struct CsvScanner<'a> {
+pub(crate) struct CsvScanner<'a> {
     bytes: &'a [u8],
     pos: usize,
-    row_ended: bool,
+    pub(crate) row_ended: bool,
 }
 
 impl<'a> CsvScanner<'a> {
-    fn new(bytes: &'a [u8]) -> Self {
+    pub(crate) fn new(bytes: &'a [u8]) -> Self {
         Self {
             bytes,
             pos: 0,
@@ -274,11 +277,11 @@ impl<'a> CsvScanner<'a> {
     }
 
     #[inline]
-    fn eof(&self) -> bool {
+    pub(crate) fn eof(&self) -> bool {
         self.pos >= self.bytes.len()
     }
 
-    fn next_field_raw(&mut self) -> RawField<'a> {
+    pub(crate) fn next_field_raw(&mut self) -> RawField<'a> {
         if self.row_ended || self.pos >= self.bytes.len() {
             return RawField {
                 slice: &[],
@@ -358,7 +361,7 @@ impl<'a> CsvScanner<'a> {
         let _ = self.next_field_raw();
     }
 
-    fn skip_rest_of_row(&mut self) {
+    pub(crate) fn skip_rest_of_row(&mut self) {
         while !self.row_ended && self.pos < self.bytes.len() {
             self.skip_field();
         }

@@ -41,6 +41,7 @@ CLASS_MESH = 43
 CLASS_TEXTASSET = 49
 CLASS_SKINNEDMESHRENDERER = 137
 CLASS_MONOBEHAVIOUR = 114
+CLASS_MONOSCRIPT = 115
 CLASS_ASSETBUNDLE = 142
 FORGE_LEN = 16
 
@@ -49,7 +50,7 @@ MESG_HEADER_LEN = 0x28
 MESG_CTRL_LEN = {0x01: 4, 0x02: 0, 0x03: 2, 0x04: 0, 0x0F: 2, 0x10: 0, 0x11: 2}
 MESG_TOKEN_RE = re.compile(r"\{\{(?:[0-9A-F]{2}(?::[0-9A-F]+)?|RAW:[0-9A-F]{2})\}\}")
 MESG_LOCK_RE = re.compile(r"\{\{[^{}\n]*\}\}|\$\[[^\]\n]*\]|\$\([^)\n]*\)|</?[A-Za-z]+(?:=[^<>\s\n]*)?(?:\s+[A-Za-z0-9_-]+=[^<>\s\n]*)*>")
-_MESG_SPECIAL_RE = re.compile(rb"[\x00-\x08\x0b-\x1f\xff]")
+MESG_SPECIAL_RE = re.compile(rb"[\x00-\x08\x0b-\x1f\xff]")
 _TLS = threading.local()
 
 
@@ -2176,7 +2177,7 @@ def is_qtable(data: bytes) -> bool:
 
 
 def _mesg_decode(raw: bytes) -> str:
-    if _MESG_SPECIAL_RE.search(raw) is None:
+    if MESG_SPECIAL_RE.search(raw) is None:
         try:
             return raw.decode("utf-8")
         except UnicodeDecodeError:
@@ -2288,12 +2289,12 @@ def mesg_patch(name: str, data: bytes, edits: dict[str, str], ignore_tokens: tup
 
 
 def json_extract(data: bytes) -> list[tuple[str, str, str]]:
-    items = json.loads(data.decode("utf-8"))
+    items = json.loads(data.decode("utf-8-sig"))
     return [(str(it["MsgIdName"]), "text", str(it["Message"])) for it in items]
 
 
 def json_patch(data: bytes, edits: dict[str, str]) -> tuple[bytes, int]:
-    items = json.loads(data.decode("utf-8"))
+    items = json.loads(data.decode("utf-8-sig"))
     applied = 0
     for it in items:
         tr = edits.get(str(it["MsgIdName"]))
@@ -2382,6 +2383,173 @@ def qtable_patch(data: bytes, edits: dict[str, str]) -> tuple[bytes, int]:
         out += old_tail
     else:
         out += b"\0" * (_align(len(out), 16) - len(out))
+    return bytes(out), applied
+
+
+# =============================================================================
+# MonoBehaviour Schema-Driven Text Handlers
+# =============================================================================
+_MB_SCHEMA_PATH = Path(__file__).resolve().parent / "mb_schemas.json"
+
+
+def _load_mb_schemas() -> tuple[dict[int, dict], dict[str, dict], dict[str, dict]]:
+    """Load declarative MonoBehaviour schemas -> (by_script_pid, by_full_name, by_subtype)."""
+    if not _MB_SCHEMA_PATH.is_file():
+        return {}, {}, {}
+    cfg = json.loads(_MB_SCHEMA_PATH.read_text("utf-8"))
+    by_pid: dict[int, dict] = {}
+    by_full: dict[str, dict] = {}
+    by_sub: dict[str, dict] = {}
+    for entry in cfg.get("scripts", ()):
+        if "script_path_id" in entry:
+            by_pid[int(entry["script_path_id"])] = entry
+        for pid in entry.get("script_path_ids", ()):
+            by_pid[int(pid)] = entry
+        if entry.get("full_name"):
+            by_full[entry["full_name"]] = entry
+        by_sub[entry["subtype"]] = entry
+    return by_pid, by_full, by_sub
+
+
+_MB_BY_SCRIPT_PID, _MB_BY_FULL_NAME, _MB_BY_SUBTYPE = _load_mb_schemas()
+MB_SUBTYPES = tuple(_MB_BY_SUBTYPE.keys())
+
+
+def _read_u_str(buf: bytes, off: int, endian: str = "<") -> tuple[str, int]:
+    """Read a length-prefixed, 4-byte-aligned UTF-8 Unity string."""
+    if off + 4 > len(buf):
+        raise ValueError("truncated string length")
+    slen = struct.unpack_from(endian + "I", buf, off)[0]
+    end = off + 4 + slen
+    if end > len(buf):
+        raise ValueError("truncated string body")
+    txt = buf[off + 4 : end].decode("utf-8", "strict")
+    return txt, off + 4 + _align(slen, 4)
+
+
+def _pack_u_str(text: str, endian: str = "<") -> bytes:
+    """Encode a UTF-8 string with u32 length prefix and 4-byte zero padding."""
+    raw = text.encode("utf-8")
+    pad = _align(len(raw), 4) - len(raw)
+    return struct.pack(endian + "I", len(raw)) + raw + (b"\0" * pad)
+
+
+def _parse_mb_header(raw: bytes, endian: str = "<") -> tuple[int, str, int] | None:
+    """Return (m_Script.pathID, m_Name, body_offset) for a MonoBehaviour object."""
+    if len(raw) < 32:
+        return None
+    try:
+        script_pid = struct.unpack_from(endian + "q", raw, 20)[0]
+        m_name, body_off = _read_u_str(raw, 28, endian)
+        return script_pid, m_name, body_off
+    except Exception:
+        return None
+
+
+def _parse_monoscript_full_name(raw: bytes, endian: str = "<") -> str:
+    """Extract Namespace.ClassName from a MonoScript (115) serialized object."""
+    try:
+        _, off = _read_u_str(raw, 0, endian)
+        off += 20  # m_ExecutionOrder (4) + m_PropertiesHash (16)
+        cls, off = _read_u_str(raw, off, endian)
+        ns, _ = _read_u_str(raw, off, endian)
+        return f"{ns}.{cls}" if ns else cls
+    except Exception:
+        return ""
+
+
+def classify_monobehaviour(
+    raw: bytes,
+    pid: int,
+    endian: str = "<",
+    script_full_name: str = "",
+) -> tuple[str, str] | None:
+    """Identify supported translatable MonoBehaviour -> (subtype, unique_asset_name)."""
+    hdr = _parse_mb_header(raw, endian)
+    if hdr is None:
+        return None
+    script_pid, _, _ = hdr
+    schema = (_MB_BY_FULL_NAME.get(script_full_name) if script_full_name else None) or _MB_BY_SCRIPT_PID.get(script_pid)
+    if schema is None:
+        return None
+    return schema["subtype"], f"{schema['name']}#{pid}"
+
+
+def _walk_mb_fields(
+    fields: list[dict],
+    raw: bytes,
+    off: int,
+    endian: str,
+    slots: list[tuple[str, int, int, str]],
+    idx_ctx: int | None = None,
+) -> int:
+    """Recursively walk declarative MonoBehaviour fields, collecting string slots."""
+    for f in fields:
+        op = f["op"]
+        if op == "skip":
+            off += int(f["size"])
+            if off > len(raw):
+                raise ValueError("MonoBehaviour skip past EOF")
+        elif op == "str":
+            eid = f["id"].format(i=idx_ctx) if idx_ctx is not None else f["id"]
+            txt, nxt = _read_u_str(raw, off, endian)
+            slots.append((eid, off, nxt, txt))
+            off = nxt
+        elif op == "list":
+            if off + 4 > len(raw):
+                raise ValueError("truncated MonoBehaviour list count")
+            cnt = struct.unpack_from(endian + "I", raw, off)[0]
+            off += 4
+            elem_fields = f["elem"]
+            for i in range(cnt):
+                off = _walk_mb_fields(elem_fields, raw, off, endian, slots, i)
+        else:
+            raise ValueError(f"unknown schema op: {op}")
+    return off
+
+
+def _iter_mb_string_slots(subtype: str, raw: bytes, endian: str = "<") -> list[tuple[str, int, int, str]]:
+    """Return [(entry_id, str_off, next_off, text)] for a schema-registered MonoBehaviour."""
+    schema = _MB_BY_SUBTYPE.get(subtype)
+    if schema is None:
+        raise ValueError(f"unknown MonoBehaviour subtype: {subtype}")
+    hdr = _parse_mb_header(raw, endian)
+    if hdr is None:
+        return []
+    _, _, body_off = hdr
+    slots: list[tuple[str, int, int, str]] = []
+    end_off = _walk_mb_fields(schema["fields"], raw, body_off, endian, slots)
+    expected_tail = int(schema.get("tail", 0))
+    if len(raw) - end_off != expected_tail:
+        raise ValueError(f"unexpected {schema['name']} tail={len(raw) - end_off} (expected {expected_tail})")
+    return slots
+
+
+def mb_extract(subtype: str, raw: bytes, endian: str = "<") -> list[tuple[str, str, str]]:
+    """Extract non-empty translatable strings from a supported MonoBehaviour."""
+    return [
+        (eid, "mb", txt)
+        for eid, _, _, txt in _iter_mb_string_slots(subtype, raw, endian)
+        if txt.strip()
+    ]
+
+
+def mb_patch(subtype: str, raw: bytes, edits: dict[str, str], endian: str = "<") -> tuple[bytes, int]:
+    """Patch translated strings in a supported MonoBehaviour -> (new_bytes, applied_count)."""
+    slots = _iter_mb_string_slots(subtype, raw, endian)
+    out = bytearray()
+    prev = 0
+    applied = 0
+    for eid, str_off, nxt, old_txt in slots:
+        tr = edits.get(eid)
+        if tr is not None and tr != old_txt:
+            out += raw[prev:str_off]
+            out += _pack_u_str(tr, endian)
+            prev = nxt
+            applied += 1
+    if applied == 0:
+        return raw, 0
+    out += raw[prev:]
     return bytes(out), applied
 
 
@@ -2565,10 +2733,20 @@ def _scan_one_file(args: tuple[str, str, int, float, str]) -> tuple[str, str, in
                 return rel, kind, size, mtime, assets, cabs
             b = Bundle(p.read_bytes())
             cabs = [(ni, nd[3].decode("utf-8", "replace"), nd[1], nd[2]) for ni, nd in enumerate(b.nodes)]
-            for ni, (pl, node) in enumerate(zip(b.payloads, b.nodes)):
-                if not (node[2] & 4):
-                    continue
-                sf = Serialized(pl)
+            cab_to_ni = {nd[3].decode("utf-8", "replace").lower(): ni for ni, nd in enumerate(b.nodes)}
+            sfs_by_ni = {
+                ni: Serialized(pl)
+                for ni, (pl, node) in enumerate(zip(b.payloads, b.nodes))
+                if node[2] & 4
+            }
+            ms_by_ni_pid: dict[tuple[int, int], str] = {}
+            for s_ni, s_sf in sfs_by_ni.items():
+                for s_i, s_obj in enumerate(s_sf.objects):
+                    if s_obj["class_id"] == CLASS_MONOSCRIPT:
+                        fn = _parse_monoscript_full_name(s_sf.raw(s_i), s_sf.endian)
+                        if fn:
+                            ms_by_ni_pid[(s_ni, s_obj["path_id"])] = fn
+            for ni, sf in sfs_by_ni.items():
                 cmap: dict[int, str] = {}
                 for i, obj in enumerate(sf.objects):
                     if obj["class_id"] == CLASS_ASSETBUNDLE:
@@ -2607,9 +2785,23 @@ def _scan_one_file(args: tuple[str, str, int, float, str]) -> tuple[str, str, in
                         acrc = f"{zlib.crc32(mat_raw) & 0xFFFFFFFF:08x}"
                         assets.append((ni, obj["path_id"], cid, "mat", mname, cmap.get(obj["path_id"], ""), obj["size"], acrc))
                     elif cid == CLASS_MONOBEHAVIOUR:
-                        scr = _looks_like_script_monobehaviour(sf.raw(i), sf.endian)
-                        if scr is not None:
-                            assets.append((ni, obj["path_id"], cid, "script", scr[0], scr[1], obj["size"], ""))
+                        mraw = sf.raw(i)
+                        scr_fid, scr_pid = struct.unpack_from(sf.endian + "iq", mraw, 16)
+                        if scr_fid == 0:
+                            t_ni: int | None = ni
+                        elif 1 <= scr_fid <= len(sf.externals):
+                            t_ni = cab_to_ni.get(sf.externals[scr_fid - 1].rsplit("/", 1)[-1].lower())
+                        else:
+                            t_ni = None
+                        scr_full = ms_by_ni_pid.get((t_ni, scr_pid), "") if t_ni is not None else ""
+                        mb = classify_monobehaviour(mraw, obj["path_id"], sf.endian, scr_full)
+                        if mb is not None:
+                            mcrc = f"{zlib.crc32(mraw) & 0xFFFFFFFF:08x}"
+                            assets.append((ni, obj["path_id"], cid, mb[0], mb[1], cmap.get(obj["path_id"], ""), obj["size"], mcrc))
+                        else:
+                            scr = _looks_like_script_monobehaviour(mraw, sf.endian)
+                            if scr is not None:
+                                assets.append((ni, obj["path_id"], cid, "script", scr[0], scr[1], obj["size"], ""))
         else:
             with p.open("rb") as fh:
                 head = fh.read(64)
@@ -2720,9 +2912,15 @@ def ensure_index(
             "SELECT 1 FROM assets WHERE class_id IN (?, ?, ?) AND sha1 = '' LIMIT 1",
             (CLASS_TEXTURE2D, CLASS_MESH, CLASS_MATERIAL),
         ).fetchone() is not None
+        db_ver = db.execute("PRAGMA user_version").fetchone()[0]
         if missing_crc:
             print("[index] upgrading index to populate asset content CRC-32...")
             rescan = True
+        elif db_ver < 2:
+            print("[index] upgrading index to index MonoBehaviour text assets...")
+            rescan = True
+    if rescan:
+        db.execute("PRAGMA user_version = 2")
     existing = {r[0]: (r[1], r[2], r[3]) for r in db.execute("SELECT rel_path, id, size, mtime FROM bundles")}
 
     jobs: list[tuple[str, str, int, float, str]] = []
@@ -2937,6 +3135,7 @@ def _load_speakers(db: sqlite3.Connection, raw_dir: Path, workers: int = 1) -> d
 
 def _do_export_text(db: sqlite3.Connection, args: argparse.Namespace, out_csv: Path) -> None:
     qtable_allow = set(x.strip() for x in args.qtable.split(",") if x.strip()) if args.qtable else set()
+    mb_allow = set(x.strip() for x in args.mb.split(",") if x.strip()) if args.mb else set()
 
     old_tr: dict[tuple[str, str, str], tuple[str, str]] = {}
     if out_csv.is_file() and not args.fresh:
@@ -2950,17 +3149,30 @@ def _do_export_text(db: sqlite3.Connection, args: argparse.Namespace, out_csv: P
     if speakers:
         print(f"[export-text] resolved {len(speakers)} exact speaker mappings from script assets")
 
-    query = (
-        "SELECT b.rel_path, b.kind, a.node_idx, a.path_id, a.subtype, a.name, a.sha1 "
-        "FROM assets a JOIN bundles b ON a.bundle_id=b.id "
-        "WHERE a.class_id=? AND a.subtype IN ('mesg', 'json', 'qtable') "
-        "ORDER BY a.subtype, a.name, b.rel_path"
-    )
-    rows_db = db.execute(query, (CLASS_TEXTASSET,)).fetchall()
+    mb_ph = ",".join("?" for _ in MB_SUBTYPES)
+    if MB_SUBTYPES:
+        query = (
+            "SELECT b.rel_path, b.kind, a.node_idx, a.path_id, a.subtype, a.name, a.sha1 "
+            "FROM assets a JOIN bundles b ON a.bundle_id=b.id "
+            "WHERE (a.class_id=? AND a.subtype IN ('mesg', 'json', 'qtable')) "
+            f"   OR (a.class_id=? AND a.subtype IN ({mb_ph})) "
+            "ORDER BY a.subtype, a.name, b.rel_path"
+        )
+        rows_db = db.execute(query, (CLASS_TEXTASSET, CLASS_MONOBEHAVIOUR, *MB_SUBTYPES)).fetchall()
+    else:
+        query = (
+            "SELECT b.rel_path, b.kind, a.node_idx, a.path_id, a.subtype, a.name, a.sha1 "
+            "FROM assets a JOIN bundles b ON a.bundle_id=b.id "
+            "WHERE a.class_id=? AND a.subtype IN ('mesg', 'json', 'qtable') "
+            "ORDER BY a.subtype, a.name, b.rel_path"
+        )
+        rows_db = db.execute(query, (CLASS_TEXTASSET,)).fetchall()
     grouped: dict[tuple[str, str, str], list[tuple]] = collections.OrderedDict()
     for r in rows_db:
         rel, kind, ni, pid, sub, name, sha1 = r
         if sub == "qtable" and not args.include_all_qtables and name not in qtable_allow:
+            continue
+        if sub in MB_SUBTYPES and not args.include_all_mbs and name.split("#", 1)[0] not in mb_allow:
             continue
         grouped.setdefault((sub, name, sha1), []).append(r)
 
@@ -2976,6 +3188,9 @@ def _do_export_text(db: sqlite3.Connection, args: argparse.Namespace, out_csv: P
         for key, rel, kind, ni, pid in items:
             sub, name, _ = key
             raw_obj, endian = _read_asset_raw(args.raw, rel, kind, ni, pid, local_cache)
+            if sub in MB_SUBTYPES:
+                out_map[key] = mb_extract(sub, raw_obj, endian)
+                continue
             _, script, _, _ = parse_textasset(raw_obj, endian)
             if sub == "mesg":
                 out_map[key] = mesg_extract(name, script)
@@ -2998,13 +3213,14 @@ def _do_export_text(db: sqlite3.Connection, args: argparse.Namespace, out_csv: P
     csv_rows: list[dict[str, str]] = []
     for key in grouped:
         sub, name, _ = key
+        handler = "mb" if sub in MB_SUBTYPES else sub
         stem = re.sub(r"_ja$", "", name.split("@")[0])
         for eid, ekind, txt in extracted_by_key[key]:
-            tr, notes = old_tr.get((sub, name, eid), ("", ""))
-            spk = speakers.get((stem, eid), "") if sub == "mesg" else ""
+            tr, notes = old_tr.get((handler, name, eid), ("", ""))
+            spk = speakers.get((stem, eid), "") if handler == "mesg" else ""
             csv_rows.append(
                 {
-                    "handler": sub,
+                    "handler": handler,
                     "asset": name,
                     "entry_id": eid,
                     "kind": ekind,
@@ -3444,6 +3660,27 @@ def _match_asset_rows(
     return lookup.get((m_crc.group(1).lower(), m_crc.group(2).lower()), [])
 
 
+CSV_REQUIRED_COLS = ("handler", "asset", "entry_id", "translation")
+
+
+def _filter_valid_csvs(csv_files: list[Path]) -> list[Path]:
+    """Sort CSVs by filename and keep only those containing all required translation header columns."""
+    valid: list[Path] = []
+    for csv_path in sorted(csv_files, key=lambda p: (p.name.lower(), str(p).lower())):
+        try:
+            with csv_path.open("r", encoding="utf-8", newline="") as fh:
+                reader = csv.reader(fh)
+                header = next(reader, None)
+        except (OSError, UnicodeDecodeError):
+            continue
+        if not header:
+            continue
+        field_set = {c.strip() for c in header}
+        if all(c in field_set for c in CSV_REQUIRED_COLS):
+            valid.append(csv_path)
+    return valid
+
+
 def _collect_overrides(
     db: sqlite3.Connection,
     csv_files: list[Path],
@@ -3457,33 +3694,31 @@ def _collect_overrides(
 
     def ensure(rel: str) -> dict:
         if rel not in plans:
-            plans[rel] = {"kind": bundle_kinds[rel], "text": {}, "tex": {}, "mesh": {}, "mat": {}}
+            plans[rel] = {"kind": bundle_kinds[rel], "text": {}, "mb": {}, "tex": {}, "mesh": {}, "mat": {}}
         return plans[rel]
 
-    text_targets: dict[tuple[str, str], list[tuple[str, int]]] = collections.defaultdict(list)
+    text_targets: dict[tuple[str, str], list[tuple[str, int, str]]] = collections.defaultdict(list)
     if csv_files:
         for rel, pid, sub, name in db.execute(
             "SELECT b.rel_path, a.path_id, a.subtype, a.name FROM assets a JOIN bundles b ON a.bundle_id=b.id "
             "WHERE a.class_id=? AND a.subtype IN ('mesg', 'json', 'qtable')",
             (CLASS_TEXTASSET,),
         ):
-            text_targets[(sub, name)].append((rel, pid))
+            text_targets[(sub, name)].append((rel, pid, sub))
+        if MB_SUBTYPES:
+            mb_ph = ",".join("?" for _ in MB_SUBTYPES)
+            for rel, pid, sub, name in db.execute(
+                "SELECT b.rel_path, a.path_id, a.subtype, a.name FROM assets a JOIN bundles b ON a.bundle_id=b.id "
+                f"WHERE a.class_id=? AND a.subtype IN ({mb_ph})",
+                (CLASS_MONOBEHAVIOUR, *MB_SUBTYPES),
+            ):
+                text_targets[("mb", name)].append((rel, pid, sub))
 
-    csv_files_sorted = sorted(csv_files, key=lambda p: (p.name.lower(), str(p).lower()))
     merged_rows: dict[tuple[str, str, str], dict[str, str]] = {}
-    valid_csv_count = 0
-    required_cols = ("handler", "asset", "entry_id", "translation")
 
-    for csv_path in csv_files_sorted:
+    for csv_path in csv_files:
         with csv_path.open("r", encoding="utf-8", newline="") as fh:
             reader = csv.DictReader(fh)
-            fieldnames = [f.strip() for f in (reader.fieldnames or []) if f is not None]
-            field_set = set(fieldnames)
-            missing = [c for c in required_cols if c not in field_set]
-            if missing:
-                print(f"  WARN: skip invalid csv (missing columns {', '.join(missing)}): {csv_path}")
-                continue
-            valid_csv_count += 1
             for r in reader:
                 handler = (r.get("handler") or "").strip()
                 asset = (r.get("asset") or "").strip()
@@ -3502,18 +3737,21 @@ def _collect_overrides(
                     "translation": tr,
                 }
 
-    if valid_csv_count > 1:
-        print(f"[import] merged {valid_csv_count} csv files ({len(merged_rows)} translated entries)")
+    if len(csv_files) > 1:
+        print(f"[import] merged {len(csv_files)} csv files ({len(merged_rows)} translated entries)")
 
     if merged_rows:
         _check_csv_rows(list(merged_rows.values()), ignore_tokens)
         for (handler, asset, eid), r in merged_rows.items():
             tr = r["translation"]
-            for rel, pid in text_targets.get((handler, asset), ()):
+            for rel, pid, sub in text_targets.get((handler, asset), ()):
                 if rel not in bundle_kinds:
                     continue
                 p = ensure(rel)
-                t_entry = p["text"].setdefault(pid, (handler, asset, {}))
+                if handler == "mb":
+                    t_entry = p["mb"].setdefault(pid, (sub, asset, {}))
+                else:
+                    t_entry = p["text"].setdefault(pid, (handler, asset, {}))
                 t_entry[2][eid] = tr
 
     for kind_key, cid, files in (
@@ -3541,6 +3779,10 @@ def _plan_fingerprint(plan: dict) -> str:
     h = hashlib.sha256()
     for pid, (handler, asset, edits) in sorted(plan["text"].items()):
         h.update(f"T:{pid}:{handler}:{asset}".encode())
+        for k, v in sorted(edits.items()):
+            h.update(f"{k}={v}\0".encode())
+    for pid, (sub, asset, edits) in sorted(plan["mb"].items()):
+        h.update(f"B:{pid}:{sub}:{asset}".encode())
         for k, v in sorted(edits.items()):
             h.update(f"{k}={v}\0".encode())
     for pid, pth in sorted(plan["tex"].items()):
@@ -3627,6 +3869,12 @@ def _build_one_target(
                 if n_app > 0 and new_sc != sc:
                     repl[ni][idx] = replace_textasset_script(sf.raw(idx), new_sc, sf.endian)
                     changes += n_app
+            elif cid == CLASS_MONOBEHAVIOUR and pid in plan["mb"]:
+                sub, _, edits = plan["mb"][pid]
+                new_obj, n_app = mb_patch(sub, sf.raw(idx), edits, sf.endian)
+                if n_app > 0 and new_obj != sf.raw(idx):
+                    repl[ni][idx] = new_obj
+                    changes += n_app
             elif cid == CLASS_MESH and pid in plan["mesh"]:
                 mi = MeshInfo(sf.raw(idx), sf.endian)
                 bones_tids, _, go_names, transforms = _find_mesh_context(sf, pid)
@@ -3690,6 +3938,7 @@ def _build_one_target(
 
 def cmd_import(args: argparse.Namespace) -> None:
     csv_files, tex_files, mesh_files, mat_files = _expand_inputs(args.input)
+    csv_files = _filter_valid_csvs(csv_files)
     if not csv_files and not tex_files and not mesh_files and not mat_files:
         sys.exit("error: no valid overrides found in -i/--input (.csv, .png, .glb, .mat.json)")
     t0 = time.time()
@@ -3701,6 +3950,8 @@ def cmd_import(args: argparse.Namespace) -> None:
     ignore_tokens = ("$[僕]",) if args.not_check_pronoun else ()
 
     print(f"[import] inputs: {len(csv_files)} csv, {len(tex_files)} png, {len(mesh_files)} glb, {len(mat_files)} mat")
+    if csv_files:
+        print(f"[import] csv files: {', '.join(p.name for p in csv_files)}")
     plans = _collect_overrides(db, csv_files, tex_files, mesh_files, mat_files, ignore_tokens)
     print(f"[import] {len(plans)} target Unity file(s) with edits")
     built = skipped_cached = 0
@@ -3714,7 +3965,7 @@ def cmd_import(args: argparse.Namespace) -> None:
         pending.append((rel, plan, fp))
 
     # Schedule heaviest targets first (LPT) to avoid multi-core tail stragglers
-    pending.sort(key=lambda item: (len(item[1]["tex"]) * 4 + len(item[1]["mesh"]) * 2 + len(item[1]["text"])), reverse=True)
+    pending.sort(key=lambda item: (len(item[1]["tex"]) * 4 + len(item[1]["mesh"]) * 2 + len(item[1]["text"]) + len(item[1]["mb"])), reverse=True)
     tex_cache: tuple[dict, threading.Lock] = ({}, threading.Lock())
 
     if args.workers > 1 and len(pending) > 1:
@@ -3765,6 +4016,8 @@ def main() -> None:
     ex.add_argument("--with-tex", action="store_true", help="When exporting mesh, also save linked baseColor PNGs")
     ex.add_argument("--qtable", default="", help="Comma-separated Queen.Table names to include (for text)")
     ex.add_argument("--include-all-qtables", action="store_true", help="Include all Queen.Table assets with strings (for text)")
+    ex.add_argument("--mb", default="", help="Comma-separated MonoBehaviour script names to include (for text)")
+    ex.add_argument("--include-all-mbs", action="store_true", help="Include all schema-supported MonoBehaviour assets (for text)")
     ex.add_argument("--fresh", action="store_true", help="Do not merge existing translations from output CSV (for text)")
     ex.add_argument("--workers", type=int, default=os.cpu_count() or 4)
     ex.add_argument("--rescan", action="store_true", help="Force full rescan of --raw into --index")
