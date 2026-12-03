@@ -26,7 +26,7 @@ def patch_binary(binary_path: str, output_path: str | None, csv_path: str, encod
         print(f"Patching {binary_path} in-place...")
 
     print(f"Reading {csv_path}...")
-    with open(csv_path, 'r', encoding='utf-8', newline='') as f:
+    with open(csv_path, 'r', encoding='utf-8-sig', newline='') as f:
         reader = csv.DictReader(f)
         rows = list(reader)
 

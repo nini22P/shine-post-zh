@@ -39,11 +39,9 @@ def main() -> None:
     b.add_argument("--raw", type=Path, required=True, help="Original game dump directory")
     b.add_argument("--index", type=Path, required=True, help="SQLite index cache path (auto-created/synced)")
     b.add_argument("-i", "--input", nargs="+", required=True, help="Files or directories (.csv, .png, .glb, .mat.json); comma-separated or multiple args")
-    b.add_argument("--cache", type=Path, default=None, help="Optional JSON build cache path for incremental rebuilds")
     b.add_argument("-o", "--output", type=Path, required=True, help="Output LayeredFS directory")
     b.add_argument("--match-crc", choices=["both", "data", "file", "none"], default="both")
     b.add_argument("--not-check-pronoun", action="store_true")
-    b.add_argument("--force", action="store_true")
     b.add_argument("--workers", type=int, default=os.cpu_count() or 4)
     b.add_argument("--rescan", action="store_true", help="Force full rescan of --raw into --index")
 

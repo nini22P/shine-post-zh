@@ -62,9 +62,8 @@ if not exist "build\fonts\romfs" (
 
 echo.
 if "%CLEAN%"=="1" (
-    echo Cleaning build\romfs and build cache...
+    echo Cleaning build\romfs...
     if exist "build\romfs" rmdir /s /q "build\romfs"
-    if exist "build\build_cache.json" del /q "build\build_cache.json"
 )
 
 echo Syncing cached fonts into build\romfs...
@@ -72,7 +71,7 @@ xcopy /e /i /y /q "build\fonts\romfs" "build\romfs" >nul
 if errorlevel 1 goto :fail
 
 echo Importing from data\ into build\romfs...
-python tools\sp_tool.py import --raw raw --index build\index.sqlite -i data -o build --cache build\build_cache.json --not-check-pronoun
+python tools\sp_tool.py import --raw raw --index build\index.sqlite -i data -o build --not-check-pronoun
 if errorlevel 1 goto :fail
 
 if exist "data\metadata.csv" if exist "raw\romfs\Data\Managed\Metadata\global-metadata.dat" (

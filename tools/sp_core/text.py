@@ -564,7 +564,7 @@ def filter_valid_csvs(csv_files: list[Path]) -> list[Path]:
     valid: list[Path] = []
     for csv_path in sorted(csv_files, key=lambda p: (p.name.lower(), str(p).lower())):
         try:
-            with csv_path.open("r", encoding="utf-8", newline="") as fh:
+            with csv_path.open("r", encoding="utf-8-sig", newline="") as fh:
                 reader = csv.reader(fh)
                 header = next(reader, None)
         except (OSError, UnicodeDecodeError):

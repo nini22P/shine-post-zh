@@ -5,7 +5,6 @@ import argparse
 import collections
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import csv
-import hashlib
 import io
 import json
 from pathlib import Path
@@ -126,7 +125,7 @@ def _do_export_text(db: sqlite3.Connection, args: argparse.Namespace, out_csv: P
 
     old_tr: dict[tuple[str, str, str], tuple[str, str]] = {}
     if out_csv.is_file() and not args.fresh:
-        with out_csv.open("r", encoding="utf-8", newline="") as fh:
+        with out_csv.open("r", encoding="utf-8-sig", newline="") as fh:
             for r in csv.DictReader(fh):
                 prev_tr = r.get("translation", "")
                 if prev_tr or r.get("notes"):
@@ -643,7 +642,7 @@ def _collect_overrides(
     merged_rows: dict[tuple[str, str, str], dict[str, str]] = {}
 
     for csv_path in csv_files:
-        with csv_path.open("r", encoding="utf-8", newline="") as fh:
+        with csv_path.open("r", encoding="utf-8-sig", newline="") as fh:
             reader = csv.DictReader(fh)
             for r in reader:
                 handler = (r.get("handler") or "").strip()
@@ -700,28 +699,6 @@ def _collect_overrides(
                     sys.exit(f"error: duplicate {kind_key} override for {rel}#{pid}: {prev} vs {fp}")
                 ensure(rel)[kind_key][pid] = fp
     return plans
-
-
-def _plan_fingerprint(plan: OverridePlan) -> str:
-    h = hashlib.sha256()
-    for pid, (handler, asset, edits) in sorted(plan["text"].items()):
-        h.update(f"T:{pid}:{handler}:{asset}".encode())
-        for k, v in sorted(edits.items()):
-            h.update(f"{k}={v}\0".encode())
-    for pid, (sub, asset, edits) in sorted(plan["mb"].items()):
-        h.update(f"B:{pid}:{sub}:{asset}".encode())
-        for k, v in sorted(edits.items()):
-            h.update(f"{k}={v}\0".encode())
-    for pid, pth in sorted(plan["tex"].items()):
-        st = pth.stat()
-        h.update(f"X:{pid}:{pth.name}:{st.st_size}:{st.st_mtime_ns}".encode())
-    for pid, pth in sorted(plan["mesh"].items()):
-        st = pth.stat()
-        h.update(f"M:{pid}:{pth.name}:{st.st_size}:{st.st_mtime_ns}".encode())
-    for pid, pth in sorted(plan["mat"].items()):
-        st = pth.stat()
-        h.update(f"A:{pid}:{pth.name}:{st.st_size}:{st.st_mtime_ns}".encode())
-    return h.hexdigest()
 
 
 def _build_one_target(
@@ -870,9 +847,6 @@ def cmd_import(args: argparse.Namespace) -> None:
         sys.exit("error: no valid overrides found in -i/--input (.csv, .png, .glb, .mat.json)")
     t0 = time.time()
     db = ensure_index(args.raw, args.index, workers=args.workers, rescan=args.rescan)
-    build_cache: dict[str, str] = (
-        json.loads(args.cache.read_text("utf-8")) if (args.cache and args.cache.is_file()) else {}
-    )
     modes = {"both": ("data", "file"), "data": ("data",), "file": ("file",), "none": ()}[args.match_crc]
     ignore_tokens = ("$[僕]",) if args.not_check_pronoun else ()
 
@@ -881,26 +855,18 @@ def cmd_import(args: argparse.Namespace) -> None:
         print(f"[import] csv files: {', '.join(p.name for p in csv_files)}")
     plans = _collect_overrides(db, csv_files, tex_files, mesh_files, mat_files, ignore_tokens)
     print(f"[import] {len(plans)} target Unity file(s) with edits")
-    built = skipped_cached = 0
-    pending: list[tuple[str, OverridePlan, str]] = []
-    for rel, plan in plans.items():
-        fp = _plan_fingerprint(plan)
-        out_path = args.output / rel
-        if args.cache and not args.force and build_cache.get(rel) == fp and out_path.is_file():
-            skipped_cached += 1
-            continue
-        pending.append((rel, plan, fp))
+    built = 0
+    pending: list[tuple[str, OverridePlan]] = list(plans.items())
 
     # Schedule heaviest targets first (LPT) to avoid multi-core tail stragglers
     pending.sort(key=lambda item: (len(item[1]["tex"]) * 4 + len(item[1]["mesh"]) * 2 + len(item[1]["text"]) + len(item[1]["mb"])), reverse=True)
     tex_cache: TexCache = ({}, threading.Lock())
 
     if args.workers > 1 and len(pending) > 1:
-        fp_by_rel = {rel: fp for rel, _, fp in pending}
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             futs = [
                 pool.submit(_build_one_target, args.raw, args.output, rel, plan, modes, ignore_tokens, tex_cache)
-                for rel, plan, _ in pending
+                for rel, plan in pending
             ]
             for fut in as_completed(futs):
                 rel, changes, warns_out = fut.result()
@@ -908,11 +874,10 @@ def cmd_import(args: argparse.Namespace) -> None:
                     print(w)
                 if changes == 0:
                     continue
-                build_cache[rel] = fp_by_rel[rel]
                 built += 1
                 print(f"  built {rel} ({changes} change(s))")
     else:
-        for rel, plan, fp in pending:
+        for rel, plan in pending:
             _, changes, warns_out = _build_one_target(
                 args.raw, args.output, rel, plan, modes, ignore_tokens, tex_cache
             )
@@ -920,11 +885,7 @@ def cmd_import(args: argparse.Namespace) -> None:
                 print(w)
             if changes == 0:
                 continue
-            build_cache[rel] = fp
             built += 1
             print(f"  built {rel} ({changes} change(s))")
 
-    if args.cache:
-        args.cache.parent.mkdir(parents=True, exist_ok=True)
-        args.cache.write_text(json.dumps(build_cache, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"[import] done in {time.time() - t0:.1f}s | {built} rebuilt, {skipped_cached} up-to-date -> {args.output}")
+    print(f"[import] done in {time.time() - t0:.1f}s | {built} built -> {args.output}")
