@@ -556,12 +556,11 @@ def export_mesh_to_glb(
             else:
                 scene_nodes.append(tid_to_node[tid])
 
-        # Convert Unity BindPoses (column-major 4x4) to glTF RH: S * M * S
+        # Convert Unity BindPoses (row-major 4x4) to glTF RH (column-major 4x4): (S * M * S)^T
         bp = np.frombuffer(mi.bindposes_raw, dtype="<f4").reshape(mi.num_bones, 4, 4).copy()
-        # In column-major storage, bp[k, col, row] -> flip row 0 (except [0,0]) and col 0 (except [0,0])
         bp[:, 0, 1:] *= -1.0
         bp[:, 1:, 0] *= -1.0
-        ibm_acc = add_accessor(bp.reshape(mi.num_bones, 16), 5126, "MAT4")
+        ibm_acc = add_accessor(np.ascontiguousarray(bp.transpose(0, 2, 1)).reshape(mi.num_bones, 16), 5126, "MAT4")
         joint_nodes = [tid_to_node[tid] for tid in bones_tids]
         skins.append({"name": f"{mi.name}_skin", "inverseBindMatrices": ibm_acc, "joints": joint_nodes})
         nodes[0]["skin"] = 0
