@@ -3,6 +3,7 @@ raw/
 build/
 fonts/
 data/
+work/
 
 # Python
 __pycache__/
