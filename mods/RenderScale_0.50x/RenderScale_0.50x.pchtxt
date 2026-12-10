@@ -1,0 +1,10 @@
+@nsobid-9A5144C4EDA665B124F9B7EFB7D6E5E3
+
+@flag print_values
+@flag offset_shift 0x100
+
+@enabled
+// Shine Post: Be Your IDOL! - RenderScale 0.50x
+0478CAF8 73008052 // RenderScale Tier 3 (0.50x) init
+0478CE58 74008052 // RenderScale Tier 3 (0.50x) update
+@stop

@@ -2,7 +2,7 @@
 
 @flag offset_shift 0x100
 
-// Shine Post: Be Your IDOL! - New Game+ Carryover (Cash, Corp Parameters, Facilities, Costumes, Music)
+// Shine Post: Be Your IDOL! - New Game Plus Carryover (Cash, Corp Parameters, Facilities, Costumes, Music)
 @enabled
 04710AB0 84C50094
 04710C24 13C50094
